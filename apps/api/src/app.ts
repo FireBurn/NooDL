@@ -10,6 +10,7 @@ import { accountLifecycleRoutes } from './modules/account/lifecycle.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { devRoutes } from './modules/dev/routes.js';
 import { discoveryRoutes } from './modules/discovery/routes.js';
+import { encounterRoutes } from './modules/encounters/routes.js';
 import { mediaRoutes } from './modules/media/routes.js';
 import { chatRequestRoutes } from './modules/messaging/requests.js';
 import { conversationRoutes } from './modules/messaging/routes.js';
@@ -116,6 +117,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   await mediaRoutes(app, deps);
   chatRequestRoutes(app, deps);
   conversationRoutes(app, deps);
+  encounterRoutes(app, deps);
   reportRoutes(app, deps);
   staffRoutes(app, deps);
   verificationRoutes(app, deps);
