@@ -26,6 +26,8 @@ const envSchema = z.object({
   WEB_ORIGINS: z.string().default('http://localhost:8081,http://localhost:5173'),
   ALLOW_DEVELOPMENT_COUNTRIES: booleanString,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Comma-separated kill switches, for example `image_messages,chat_requests`. See lib/features.ts. */
+  DISABLED_FEATURES: z.string().default(''),
 });
 
 export interface Config {
@@ -42,6 +44,7 @@ export interface Config {
   webOrigins: string[];
   allowDevelopmentCountries: boolean;
   logLevel: string;
+  disabledFeatures: string[];
   /** Session lifetime; sliding while in use. */
   sessionTtlMs: number;
 }
@@ -91,5 +94,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowDevelopmentCountries: e.ALLOW_DEVELOPMENT_COUNTRIES ?? !production,
     logLevel: e.LOG_LEVEL,
     sessionTtlMs: 30 * 24 * 60 * 60 * 1000,
+    disabledFeatures: e.DISABLED_FEATURES.split(',')
+      .map((f) => f.trim())
+      .filter(Boolean),
   };
 }

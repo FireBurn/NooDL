@@ -1,8 +1,9 @@
-import { isFeatureEnabled, type ClientPlatform } from '@noodl/shared';
+import { type ClientPlatform } from '@noodl/shared';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { media } from '../../db/schema.js';
 import { chatRequests, conversationMembers, conversations, messages } from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
+import { featureEnabled } from '../../lib/features.js';
 import { assertProfileVisible } from '../profiles/routes.js';
 import { canSee } from '../profiles/view.js';
 import { isBlockedEitherWay, viewerRelation } from '../relations.js';
@@ -76,7 +77,10 @@ export async function canViewMedia(
         )
         .limit(1);
       if (!row) return false;
-      if (row.intimate && !isFeatureEnabled(viewer.country, viewer.platform, 'intimate_media'))
+      if (
+        row.intimate &&
+        !featureEnabled(deps.config, viewer.country, viewer.platform, 'intimate_media')
+      )
         return false;
       return true;
     }

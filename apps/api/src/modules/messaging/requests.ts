@@ -8,9 +8,11 @@ import {
   media,
   messages,
   conversations,
+  users,
 } from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
 import { errors } from '../../lib/errors.js';
+import { assertSwitchedOn } from '../../lib/features.js';
 import { DAY_MS } from '../../lib/time.js';
 import { parse } from '../../lib/validate.js';
 import { requireAuth } from '../../plugins/auth.js';
@@ -25,6 +27,9 @@ import { assertMayContact } from '../safety/restrictions.js';
 /** Requests without an answer lapse after this long. A decline looks the same as a lapse to the sender. */
 export const REQUEST_LIFETIME_MS = 14 * DAY_MS;
 export const MAX_REQUESTS_PER_DAY = 20;
+/** Accounts younger than a week may send fewer requests, which slows down throwaway spam accounts. */
+export const NEW_ACCOUNT_PERIOD_MS = 7 * DAY_MS;
+export const NEW_ACCOUNT_REQUESTS_PER_DAY = 5;
 
 export function chatRequestRoutes(app: FastifyInstance, deps: Deps): void {
   const { db } = deps;
@@ -33,6 +38,7 @@ export function chatRequestRoutes(app: FastifyInstance, deps: Deps): void {
     const auth = requireAuth(request);
     const body = parse(chatRequestSchema, request.body);
     const now = deps.clock();
+    assertSwitchedOn(deps.config, 'chat_requests');
     await assertMayContact(db, auth.userId, now);
     if (body.recipientId === auth.userId)
       throw errors.badRequest('self', 'You cannot send yourself a request.');
@@ -90,7 +96,14 @@ export function chatRequestRoutes(app: FastifyInstance, deps: Deps): void {
       .select({ n: count() })
       .from(chatRequests)
       .where(and(eq(chatRequests.senderId, auth.userId), gt(chatRequests.createdAt, since)));
-    if ((sent?.n ?? 0) >= MAX_REQUESTS_PER_DAY) {
+    const [sender] = await db
+      .select({ createdAt: users.createdAt })
+      .from(users)
+      .where(eq(users.id, auth.userId));
+    const newAccount = sender
+      ? now.getTime() - sender.createdAt.getTime() < NEW_ACCOUNT_PERIOD_MS
+      : true;
+    if ((sent?.n ?? 0) >= (newAccount ? NEW_ACCOUNT_REQUESTS_PER_DAY : MAX_REQUESTS_PER_DAY)) {
       throw errors.conflict(
         'request_limit',
         'You have sent a lot of requests today. Try again tomorrow.',

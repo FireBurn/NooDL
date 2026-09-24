@@ -1,7 +1,6 @@
 import {
   DISCREET_REMINDER_LABEL,
   healthServicesFor,
-  isFeatureEnabled,
   isoDateSchema,
   REMINDER_INTERVAL_MAX_DAYS,
   REMINDER_INTERVAL_MIN_DAYS,
@@ -11,6 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { healthReminders } from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
+import { featureEnabled } from '../../lib/features.js';
 import { errors } from '../../lib/errors.js';
 import { isoDate } from '../../lib/time.js';
 import { parse } from '../../lib/validate.js';
@@ -23,8 +23,8 @@ const reminderSchema = z.object({
   label: z.string().trim().min(1).max(40).default(DISCREET_REMINDER_LABEL),
 });
 
-function assertAvailable(auth: AuthContext): void {
-  if (!isFeatureEnabled(auth.country, auth.platform, 'health_reminders')) {
+function assertAvailable(deps: Deps, auth: AuthContext): void {
+  if (!featureEnabled(deps.config, auth.country, auth.platform, 'health_reminders')) {
     throw errors.unavailable('not_available_here', 'Health reminders are not available here yet.');
   }
 }
@@ -43,7 +43,7 @@ export function healthRoutes(app: FastifyInstance, deps: Deps): void {
 
   app.get('/v1/health/reminder', async (request) => {
     const auth = requireAuth(request);
-    assertAvailable(auth);
+    assertAvailable(deps, auth);
     const [row] = await db
       .select()
       .from(healthReminders)
@@ -62,7 +62,7 @@ export function healthRoutes(app: FastifyInstance, deps: Deps): void {
 
   app.put('/v1/health/reminder', async (request) => {
     const auth = requireAuth(request);
-    assertAvailable(auth);
+    assertAvailable(deps, auth);
     const body = parse(reminderSchema, request.body);
     if (body.nextDueOn < isoDate(deps.clock()))
       throw errors.validation({ nextDueOn: 'Choose today or a later date' });

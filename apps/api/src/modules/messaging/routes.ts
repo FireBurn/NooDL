@@ -1,6 +1,5 @@
 import {
   decideImageDelivery,
-  isFeatureEnabled,
   isNonSexualContext,
   sendMessageSchema,
   uuidSchema,
@@ -19,7 +18,9 @@ import {
   profiles,
   users,
 } from '../../db/schema.js';
+import type { Config } from '../../config.js';
 import type { Deps } from '../../deps.js';
+import { assertSwitchedOn, featureEnabled } from '../../lib/features.js';
 import { errors } from '../../lib/errors.js';
 import { parse } from '../../lib/validate.js';
 import { requireAuth, type AuthContext } from '../../plugins/auth.js';
@@ -100,7 +101,11 @@ interface MessageView {
 }
 
 /** Shapes a message for one viewer. Held media never reaches the recipient in any form. */
-export function viewMessage(row: typeof messages.$inferSelect, viewer: AuthContext): MessageView {
+export function viewMessage(
+  row: typeof messages.$inferSelect,
+  viewer: AuthContext,
+  config: Config,
+): MessageView {
   const mine = row.senderId === viewer.userId;
   const base = { id: row.id, senderId: row.senderId, mine, createdAt: row.createdAt };
   if (row.kind === 'text') return { ...base, kind: 'text', body: row.body };
@@ -117,7 +122,7 @@ export function viewMessage(row: typeof messages.$inferSelect, viewer: AuthConte
   if (
     !mine &&
     row.intimate &&
-    !isFeatureEnabled(viewer.country, viewer.platform, 'intimate_media')
+    !featureEnabled(config, viewer.country, viewer.platform, 'intimate_media')
   ) {
     return { ...base, kind: 'image', availableOnWeb: true };
   }
@@ -218,7 +223,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
         open: conversation.closedAt === null && !blocked,
         muted: member.muted,
         intimateConsent: member.intimateConsentAt !== null,
-        lastMessage: last ? viewMessage(last, auth) : null,
+        lastMessage: last ? viewMessage(last, auth, deps.config) : null,
         unread: unread?.n ?? 0,
         activity,
       });
@@ -256,7 +261,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
     // Read receipts are shown only when both people have them switched on.
     const receipts = Boolean(myPrefs[0]?.readReceipts && theirPrefs[0]?.readReceipts);
     return {
-      messages: rows.reverse().map((r) => viewMessage(r, auth)),
+      messages: rows.reverse().map((r) => viewMessage(r, auth, deps.config)),
       otherReadUpTo: receipts ? (otherMember?.lastReadAt ?? null) : null,
       hasMore: rows.length === MESSAGE_PAGE,
     };
@@ -294,11 +299,11 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
             and(eq(messages.senderId, auth.userId), eq(messages.clientId, body.clientId ?? '')),
           );
         if (!original) throw errors.conflict('duplicate', 'That message was already sent.');
-        return reply.code(200).send(viewMessage(original, auth));
+        return reply.code(200).send(viewMessage(original, auth, deps.config));
       }
       await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, id));
       await notifyUnlessMuted(deps, id, m.otherId);
-      return reply.code(201).send(viewMessage(row, auth));
+      return reply.code(201).send(viewMessage(row, auth, deps.config));
     },
   );
 
@@ -311,9 +316,13 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
       const m = await membershipFor(db, id, auth.userId);
       await assertCanSend(db, m);
       await assertMayContact(db, auth.userId, deps.clock());
+      assertSwitchedOn(deps.config, 'image_messages');
       const { file, fields } = await readUpload(request);
       const declaredExplicit = fields.explicit === 'true';
-      if (declaredExplicit && !isFeatureEnabled(auth.country, auth.platform, 'intimate_media')) {
+      if (
+        declaredExplicit &&
+        !featureEnabled(deps.config, auth.country, auth.platform, 'intimate_media')
+      ) {
         throw errors.unavailable('not_available_here', 'Intimate images cannot be sent from here.');
       }
       const image = await processImage(file, deps.classifier);
@@ -346,7 +355,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
         senderDeclaredExplicit: declaredExplicit,
         classifierVerdict: image.verdict,
         intimateFeatureEnabled: recipient
-          ? isFeatureEnabled(recipient.country, 'web', 'intimate_media')
+          ? featureEnabled(deps.config, recipient.country, 'web', 'intimate_media')
           : false,
         nonSexualContext: isNonSexualContext(myIntents, theirIntents),
       });
@@ -393,7 +402,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
       if (!row) throw new Error('Message insert returned no row');
       // Held images are never announced: the recipient learns of them only inside the conversation.
       if (row.delivery === 'delivered') await notifyUnlessMuted(deps, id, m.otherId);
-      return reply.code(201).send(viewMessage(row, auth));
+      return reply.code(201).send(viewMessage(row, auth, deps.config));
     },
   );
 
@@ -404,7 +413,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
     const m = await membershipFor(db, id, auth.userId);
     if (granted) {
       // Opting in happens only where intimate media is enabled for this person's country and platform (decision D8).
-      if (!isFeatureEnabled(auth.country, auth.platform, 'intimate_media')) {
+      if (!featureEnabled(deps.config, auth.country, auth.platform, 'intimate_media')) {
         throw errors.unavailable('not_available_here', 'This setting is not available here.');
       }
       const [prefs] = await db

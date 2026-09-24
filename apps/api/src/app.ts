@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
@@ -122,6 +123,17 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   app.get('/health', { config: { access: 'none', rateLimit: false } }, async () => ({
     status: 'ok',
   }));
+
+  /** Ready only when the database answers; used by load balancers and deploy checks. */
+  app.get('/ready', { config: { access: 'none', rateLimit: false } }, async (request, reply) => {
+    try {
+      await deps.db.execute(sql`select 1`);
+      return { status: 'ready' };
+    } catch (error) {
+      request.log.error({ err: error }, 'readiness check failed');
+      return reply.code(503).send({ status: 'unavailable' });
+    }
+  });
 
   authRoutes(app, deps);
   accountRoutes(app, deps);

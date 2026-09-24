@@ -26,6 +26,8 @@ export interface CountryRules {
   name: string;
   status: CountryStatus;
   minimumAge: number;
+  /** Emergency number shown alongside safety tools. */
+  emergencyNumber?: string;
   /** Features enabled per client platform. Anything absent is disabled. */
   features: Partial<Record<ClientPlatform, readonly Feature[]>>;
   notes?: string;
@@ -51,6 +53,7 @@ const COUNTRY_LIST: readonly CountryRules[] = [
     name: 'United Kingdom',
     status: 'development',
     minimumAge: 18,
+    emergencyNumber: '999',
     features: { ios: STORE_FEATURES, android: STORE_FEATURES, web: WEB_FEATURES },
     notes: 'Online Safety Act age assurance and UK GDPR assessment required before live status.',
   },
@@ -59,6 +62,7 @@ const COUNTRY_LIST: readonly CountryRules[] = [
     name: 'Ireland',
     status: 'development',
     minimumAge: 18,
+    emergencyNumber: '112',
     features: { ios: STORE_FEATURES, android: STORE_FEATURES, web: WEB_FEATURES },
     notes: 'GDPR and Online Safety and Media Regulation Act assessment required.',
   },
@@ -101,4 +105,9 @@ export function isFeatureEnabled(
 
 export function minimumAgeFor(code: string): number {
   return Math.max(GLOBAL_MINIMUM_AGE, countryRules(code).minimumAge);
+}
+
+/** The emergency number for a country, falling back to 112, which works across Europe and on most mobile networks. */
+export function emergencyNumberFor(code: string): string {
+  return countryRules(code).emergencyNumber ?? '112';
 }

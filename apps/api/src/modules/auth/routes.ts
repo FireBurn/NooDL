@@ -22,6 +22,7 @@ import {
 } from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
 import { errors } from '../../lib/errors.js';
+import { assertSwitchedOn } from '../../lib/features.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from '../../lib/passwords.js';
 import { addMs, HOUR_MS, MINUTE_MS } from '../../lib/time.js';
 import { hashToken, identifierHash, randomToken } from '../../lib/tokens.js';
@@ -127,6 +128,7 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
     '/v1/auth/register',
     { config: { access: 'none', rateLimit: { max: 5, timeWindow: HOUR_MS } } },
     async (request, reply) => {
+      assertSwitchedOn(config, 'registration');
       const body = parse(registerRequestSchema, request.body);
       const now = deps.clock();
       if (!isCountryOpen(body.country, config.allowDevelopmentCountries)) {

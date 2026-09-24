@@ -10,6 +10,7 @@ import { parse } from '../../lib/validate.js';
 import { requireAuth } from '../../plugins/auth.js';
 import type { Bucket } from '../../services/storage.js';
 import { expirePhotoCheck } from '../verification/service.js';
+import { assertSwitchedOn } from '../../lib/features.js';
 import { canViewMedia, type MediaRow } from './access.js';
 import { MAX_UPLOAD_BYTES, newStorageKey, processImage } from './process.js';
 import { signMediaUrl, verifyMediaSignature } from './signing.js';
@@ -62,6 +63,7 @@ export async function mediaRoutes(app: FastifyInstance, deps: Deps): Promise<voi
     async (request, reply) => {
       const auth = requireAuth(request);
       if (auth.status === 'banned' || auth.status === 'suspended') throw errors.forbidden();
+      assertSwitchedOn(deps.config, 'photo_uploads');
       const { file, fields } = await readUpload(request);
       const visibility = z.enum(VISIBILITY_LEVELS).catch('matches').parse(fields.visibility);
       const existing = await db
