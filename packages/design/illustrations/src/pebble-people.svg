@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" role="img" aria-label="Three rounded characters joined by a looping noodle">
+  <defs>
+    <linearGradient id="noodle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFC94D"/><stop offset="1" stop-color="#FF7A59"/></linearGradient>
+  </defs>
+  <!-- Characters are deliberately abstract: no gender, skin tone or body type is implied. -->
+  <g>
+    <path d="M 60 300 C 44 230 70 150 128 146 C 188 142 206 226 196 300 Z" fill="#5CC8B8"/>
+    <circle cx="112" cy="206" r="7" fill="#1A0F24"/><circle cx="146" cy="206" r="7" fill="#1A0F24"/>
+    <path d="M 114 230 Q 129 242 144 230" fill="none" stroke="#1A0F24" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g>
+    <path d="M 216 300 C 208 200 236 96 290 92 C 346 88 368 196 360 300 Z" fill="#B9A7C9"/>
+    <circle cx="274" cy="160" r="7" fill="#1A0F24"/><circle cx="308" cy="160" r="7" fill="#1A0F24"/>
+    <path d="M 276 184 Q 291 196 306 184" fill="none" stroke="#1A0F24" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g>
+    <path d="M 380 300 C 372 250 392 184 440 180 C 492 176 508 244 500 300 Z" fill="#FF9A7F"/>
+    <circle cx="428" cy="232" r="7" fill="#1A0F24"/><circle cx="460" cy="232" r="7" fill="#1A0F24"/>
+    <path d="M 430 254 Q 444 264 458 254" fill="none" stroke="#1A0F24" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M 20 320 C 90 320 120 300 190 262 C 240 236 250 290 222 296 C 196 302 210 250 262 246 C 330 240 340 280 384 262 C 430 244 470 300 540 320"
+        fill="none" stroke="url(#noodle)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="0" y="300" width="560" height="4" rx="2" fill="#2A1638" opacity="0.12"/>
+</svg>
