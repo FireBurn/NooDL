@@ -201,6 +201,36 @@ describe('sanctions and appeals', () => {
     expect((await target.request('GET', '/v1/me')).statusCode).toBe(401);
   });
 
+  it('enforces a feature restriction on contact until it expires, while reporting still works', async () => {
+    const a = await member(h, { intents: ['dates'] });
+    const b = await member(h, { intents: ['dates'] });
+    await b.request('POST', '/v1/likes', { userId: a.userId });
+    const mod = await staffMember(h, ['moderator']);
+    await mod.request('POST', '/staff/v1/sanctions', {
+      subjectId: a.userId,
+      kind: 'feature_restriction',
+      reasonCode: 'spam',
+      notice: 'You cannot contact people for 3 days because of spam.',
+      durationDays: 3,
+    });
+    const refused = await a.request('POST', '/v1/likes', { userId: b.userId });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().error.code).toBe('contact_restricted');
+    expect(
+      (await a.request('POST', '/v1/reports', { subjectId: b.userId, category: 'other' }))
+        .statusCode,
+    ).toBe(202);
+    const saved = h.now.value;
+    h.now.value = new Date(saved.getTime() + 4 * 24 * 3600 * 1000);
+    try {
+      expect((await a.request('POST', '/v1/likes', { userId: b.userId })).json().matched).toBe(
+        true,
+      );
+    } finally {
+      h.now.value = saved;
+    }
+  });
+
   it('reserves permanent bans for senior moderators', async () => {
     const target = await member(h);
     const mod = await staffMember(h, ['moderator']);

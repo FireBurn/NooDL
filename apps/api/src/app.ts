@@ -27,6 +27,8 @@ export interface BuildOptions {
   logger?: boolean;
   /** Tests exercise rate limits explicitly; other tests turn them off. */
   rateLimit?: boolean;
+  /** Where logs go; tests capture them to check redaction. */
+  logStream?: { write(line: string): void };
 }
 
 /**
@@ -40,7 +42,11 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
     logger:
       options.logger === false
         ? false
-        : { level: deps.config.logLevel, redact: { paths: LOG_REDACT, censor: '[redacted]' } },
+        : {
+            ...(options.logStream ? { stream: options.logStream } : {}),
+            level: deps.config.logLevel,
+            redact: { paths: LOG_REDACT, censor: '[redacted]' },
+          },
     trustProxy: deps.config.env === 'production',
     bodyLimit: 64 * 1024,
   });

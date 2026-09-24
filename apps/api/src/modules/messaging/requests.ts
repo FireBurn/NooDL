@@ -20,6 +20,7 @@ import { assertProfileVisible } from '../profiles/routes.js';
 import { shapeProfile } from '../profiles/view.js';
 import { openConversationBetween, viewerRelation } from '../relations.js';
 import { ensureConversation } from './conversations.js';
+import { assertMayContact } from '../safety/restrictions.js';
 
 /** Requests without an answer lapse after this long. A decline looks the same as a lapse to the sender. */
 export const REQUEST_LIFETIME_MS = 14 * DAY_MS;
@@ -32,6 +33,7 @@ export function chatRequestRoutes(app: FastifyInstance, deps: Deps): void {
     const auth = requireAuth(request);
     const body = parse(chatRequestSchema, request.body);
     const now = deps.clock();
+    await assertMayContact(db, auth.userId, now);
     if (body.recipientId === auth.userId)
       throw errors.badRequest('self', 'You cannot send yourself a request.');
     await assertProfileVisible(deps, body.recipientId, auth.userId);

@@ -22,6 +22,7 @@ import { ensureConversation } from '../messaging/conversations.js';
 import { assertProfileVisible } from '../profiles/routes.js';
 import { shapeProfile, type PublicProfile } from '../profiles/view.js';
 import { isBlockedEitherWay } from '../relations.js';
+import { assertMayContact } from '../safety/restrictions.js';
 
 const CANDIDATE_POOL = 200;
 const discoveryQuerySchema = z.object({
@@ -234,6 +235,7 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
         throw errors.badRequest('self', 'You cannot like yourself here, but we hope you do.');
       await assertProfileVisible(deps, userId, auth.userId);
       const now = deps.clock();
+      await assertMayContact(db, auth.userId, now);
       if (!(await areMutuallyEligible(db, auth.userId, userId, now))) throw errors.notFound();
       await db
         .insert(likes)

@@ -26,6 +26,7 @@ import { requireAuth, type AuthContext } from '../../plugins/auth.js';
 import { newStorageKey, processImage } from '../media/process.js';
 import { readUpload } from '../media/routes.js';
 import { isBlockedEitherWay } from '../relations.js';
+import { assertMayContact } from '../safety/restrictions.js';
 
 type ConversationRow = typeof conversations.$inferSelect;
 type MemberRow = typeof conversationMembers.$inferSelect;
@@ -225,6 +226,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
       const body = parse(sendMessageSchema, request.body);
       const m = await membershipFor(db, id, auth.userId);
       await assertCanSend(db, m);
+      await assertMayContact(db, auth.userId, deps.clock());
       const now = deps.clock();
       const [row] = await db
         .insert(messages)
@@ -262,6 +264,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
       const { id } = parse(z.object({ id: uuidSchema }), request.params);
       const m = await membershipFor(db, id, auth.userId);
       await assertCanSend(db, m);
+      await assertMayContact(db, auth.userId, deps.clock());
       const { file, fields } = await readUpload(request);
       const declaredExplicit = fields.explicit === 'true';
       if (declaredExplicit && !isFeatureEnabled(auth.country, auth.platform, 'intimate_media')) {
