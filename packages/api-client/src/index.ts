@@ -1,4 +1,5 @@
 import type {
+  AppealPreferences,
   ClientPlatform,
   ContactPreferencesUpdate,
   LocationUpdate,
@@ -182,6 +183,9 @@ export class NoodlClient {
   matchPreferences = () => this.request<MatchPreferences>('GET', '/v1/preferences/match');
   saveMatchPreferences = (prefs: MatchPreferencesUpdate) =>
     this.request<MatchPreferences>('PUT', '/v1/preferences/match', prefs);
+  appealPreferences = () => this.request<AppealPreferences>('GET', '/v1/preferences/appeal');
+  saveAppealPreferences = (prefs: AppealPreferences) =>
+    this.request<AppealPreferences>('PUT', '/v1/preferences/appeal', prefs);
   contactPreferences = () => this.request<ContactPreferences>('GET', '/v1/preferences/contact');
   saveContactPreferences = (prefs: ContactPreferencesUpdate) =>
     this.request<ContactPreferences>('PUT', '/v1/preferences/contact', prefs);

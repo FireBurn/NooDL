@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { MAXIMUM_PLAUSIBLE_AGE, parseCalendarDate } from './age.js';
 import {
+  BUILD_OPTIONS,
   CLIENT_PLATFORMS,
+  EYE_OPTIONS,
+  HAIR_OPTIONS,
   FIRST_CONTACT_POLICIES,
   GENDER_OPTIONS,
   IMAGE_POLICIES,
@@ -100,6 +103,10 @@ export const profileUpdateSchema = z
     heightCm: field(z.number().int().min(50).max(260).nullable()),
     ethnicity: field(z.string().trim().max(80).nullable()),
     lookingFor: field(z.string().trim().max(500)),
+    hair: field(z.enum(HAIR_OPTIONS).nullable()),
+    eyes: field(z.enum(EYE_OPTIONS).nullable()),
+    build: field(z.enum(BUILD_OPTIONS).nullable()),
+    weightKg: field(z.number().int().min(30).max(350).nullable()),
   })
   .partial();
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
@@ -167,3 +174,16 @@ export const apiErrorSchema = z.object({
   }),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+/**
+ * What appeals to someone. These raise a person's place in suggestions and
+ * never hide anyone. Ethnicity is deliberately not offered.
+ */
+export const appealPreferencesSchema = z.object({
+  interests: z.array(z.string().trim().min(1).max(40)).max(20),
+  hair: z.array(z.enum(HAIR_OPTIONS)).max(HAIR_OPTIONS.length),
+  eyes: z.array(z.enum(EYE_OPTIONS)).max(EYE_OPTIONS.length),
+  builds: z.array(z.enum(BUILD_OPTIONS)).max(BUILD_OPTIONS.length),
+});
+export type AppealPreferences = z.infer<typeof appealPreferencesSchema>;
+export const EMPTY_APPEAL: AppealPreferences = { interests: [], hair: [], eyes: [], builds: [] };

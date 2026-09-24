@@ -94,6 +94,71 @@ describe('discovery eligibility', () => {
   });
 });
 
+describe('positive preferences', () => {
+  it('raise people with appealing visible traits without hiding anyone else', async () => {
+    const viewer = await member(h, { intents: ['relationship'], interests: [] });
+    const plain = await member(h, { intents: ['relationship'], interests: [] });
+    const appealing = await member(h, { intents: ['relationship'], interests: [] });
+    await appealing.request('PUT', '/v1/profile', { hair: { value: 'red', visibility: 'public' } });
+    const hidden = await member(h, { intents: ['relationship'], interests: [] });
+    await hidden.request('PUT', '/v1/profile', { hair: { value: 'red', visibility: 'private' } });
+    expect(
+      (
+        await viewer.request('PUT', '/v1/preferences/appeal', {
+          interests: [],
+          hair: ['red'],
+          eyes: [],
+          builds: [],
+        })
+      ).statusCode,
+    ).toBe(200);
+    const people = (await viewer.request('GET', '/v1/discovery?limit=50')).json().people as {
+      id: string;
+      reasons: string[];
+    }[];
+    const ids = people.map((p) => p.id);
+    expect(ids).toContain(plain.userId);
+    expect(ids).toContain(hidden.userId);
+    expect(ids.indexOf(appealing.userId)).toBeLessThan(ids.indexOf(plain.userId));
+    expect(people.find((p) => p.id === appealing.userId)?.reasons).toContain(
+      'Matches things you said appeal to you',
+    );
+    // A private field must not influence ranking or explanations.
+    expect(people.find((p) => p.id === hidden.userId)?.reasons).not.toContain(
+      'Matches things you said appeal to you',
+    );
+  });
+
+  it('are private to their owner', async () => {
+    const a = await member(h);
+    await a.request('PUT', '/v1/preferences/appeal', {
+      interests: ['secret appeal'],
+      hair: [],
+      eyes: [],
+      builds: [],
+    });
+    const b = await member(h);
+    expect((await b.request('GET', `/v1/profiles/${a.userId}`)).body).not.toContain(
+      'secret appeal',
+    );
+  });
+
+  it('do not accept ethnicity', async () => {
+    const a = await member(h);
+    const res = await a.request('PUT', '/v1/preferences/appeal', {
+      interests: [],
+      hair: [],
+      eyes: [],
+      builds: [],
+      ethnicity: ['x'],
+    });
+    expect((await a.request('GET', '/v1/preferences/appeal')).json()).not.toHaveProperty(
+      'ethnicity',
+    );
+    expect(res.statusCode).toBe(200);
+  });
+});
+
 describe('nearby discovery', () => {
   it('needs the viewer to share a location', async () => {
     const a = await member(h);

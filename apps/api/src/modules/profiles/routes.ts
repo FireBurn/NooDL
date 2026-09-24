@@ -1,4 +1,5 @@
 import {
+  appealPreferencesSchema,
   coarsenGeohash,
   contactPreferencesSchema,
   locationUpdateSchema,
@@ -151,6 +152,29 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
     if (updated.length === 0)
       throw errors.conflict('profile_missing', 'Create your profile first.');
     return prefs;
+  });
+
+  app.get('/v1/preferences/appeal', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const [p] = await db
+      .select({ appeal: profiles.appeal })
+      .from(profiles)
+      .where(eq(profiles.userId, auth.userId));
+    if (!p) throw errors.conflict('profile_missing', 'Create your profile first.');
+    return p.appeal;
+  });
+
+  app.put('/v1/preferences/appeal', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const appeal = parse(appealPreferencesSchema, request.body);
+    const updated = await db
+      .update(profiles)
+      .set({ appeal })
+      .where(eq(profiles.userId, auth.userId))
+      .returning({ userId: profiles.userId });
+    if (updated.length === 0)
+      throw errors.conflict('profile_missing', 'Create your profile first.');
+    return appeal;
   });
 
   app.get('/v1/preferences/contact', { config: { access: 'account' } }, async (request) => {

@@ -203,6 +203,7 @@ CREATE TABLE "profiles" (
 	"preferred_age_min" integer DEFAULT 18 NOT NULL,
 	"preferred_age_max" integer DEFAULT 99 NOT NULL,
 	"discoverable" boolean DEFAULT true NOT NULL,
+	"appeal" jsonb DEFAULT '{"interests":[],"hair":[],"eyes":[],"builds":[]}'::jsonb NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

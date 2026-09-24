@@ -84,12 +84,28 @@ export async function areMutuallyEligible(
   return prefA !== null && prefB !== null && mutuallyEligible(prefA, prefB);
 }
 
-/** Plain-language reasons shown with each suggestion. Uses only information the viewer can already see. */
-function explain(
+interface Appeal {
+  interests: string[];
+  hair: string[];
+  eyes: string[];
+  builds: string[];
+}
+
+function lowerSet(values: readonly string[]): Set<string> {
+  return new Set(values.map((v) => v.toLowerCase()));
+}
+
+/**
+ * Plain-language reasons and a score for each suggestion. Both use only what
+ * the viewer can already see on the shaped profile, so hidden fields cannot
+ * leak through ranking or explanations.
+ */
+export function rank(
   viewerIntents: Intent[],
-  candidate: PublicProfile,
   viewerInterests: string[],
-): string[] {
+  appeal: Appeal,
+  candidate: PublicProfile,
+) {
   const reasons: string[] = [];
   const shared = sharedIntents(viewerIntents, candidate.intents);
   if (shared.length > 0) {
@@ -100,27 +116,33 @@ function explain(
   const theirInterests = Array.isArray(candidate.fields.interests)
     ? (candidate.fields.interests as string[])
     : [];
-  const lowerViewer = new Set(viewerInterests.map((i) => i.toLowerCase()));
-  const common = theirInterests.filter((i) => lowerViewer.has(i.toLowerCase()));
+  const mine = lowerSet(viewerInterests);
+  const common = theirInterests.filter((i) => mine.has(i.toLowerCase()));
   if (common.length > 0) reasons.push(`You both like ${common.slice(0, 3).join(', ')}`);
-  if (candidate.distance) reasons.push(DISTANCE_BAND_LABELS[candidate.distance]);
-  return reasons;
-}
 
-function score(
-  viewerIntents: Intent[],
-  candidate: PublicProfile,
-  viewerInterests: string[],
-): number {
-  const shared = sharedIntents(viewerIntents, candidate.intents).length;
-  const theirInterests = Array.isArray(candidate.fields.interests)
-    ? (candidate.fields.interests as string[])
-    : [];
-  const lowerViewer = new Set(viewerInterests.map((i) => i.toLowerCase()));
-  const common = theirInterests.filter((i) => lowerViewer.has(i.toLowerCase())).length;
+  const appealInterests = lowerSet(appeal.interests);
+  const appealingInterests = theirInterests.filter(
+    (i) => appealInterests.has(i.toLowerCase()) && !mine.has(i.toLowerCase()),
+  );
+  const appearance = [
+    typeof candidate.fields.hair === 'string' && appeal.hair.includes(candidate.fields.hair),
+    typeof candidate.fields.eyes === 'string' && appeal.eyes.includes(candidate.fields.eyes),
+    typeof candidate.fields.build === 'string' && appeal.builds.includes(candidate.fields.build),
+  ].filter(Boolean).length;
+  if (appealingInterests.length > 0 || appearance > 0)
+    reasons.push('Matches things you said appeal to you');
+  if (candidate.distance) reasons.push(DISTANCE_BAND_LABELS[candidate.distance]);
+
   const distanceBonus =
     candidate.distance === 'nearby' ? 2 : candidate.distance === 'within_10km' ? 1 : 0;
-  return shared * 3 + common * 2 + candidate.badges.length + distanceBonus;
+  const score =
+    shared.length * 3 +
+    common.length * 2 +
+    appealingInterests.length +
+    appearance +
+    candidate.badges.length +
+    distanceBonus;
+  return { reasons, score };
 }
 
 export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
@@ -139,6 +161,7 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       .from(profiles)
       .where(eq(profiles.userId, auth.userId));
     const viewerInterests = viewerProfile?.fields.interests?.value ?? [];
+    const appeal = viewerProfile?.appeal ?? { interests: [], hair: [], eyes: [], builds: [] };
 
     const conditions = [
       ne(profiles.userId, auth.userId),
@@ -213,11 +236,7 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       );
       if (!profile) continue;
       if (query.mode === 'anywhere') profile.distance = null;
-      results.push({
-        ...profile,
-        reasons: explain(viewer.intents, profile, viewerInterests),
-        score: score(viewer.intents, profile, viewerInterests),
-      });
+      results.push({ ...profile, ...rank(viewer.intents, viewerInterests, appeal, profile) });
     }
     results.sort((x, y) => y.score - x.score);
     return {

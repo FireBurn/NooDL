@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   AccountStatus,
+  AppealPreferences,
   ClientPlatform,
   EncounterStage,
   FirstContactPolicy,
@@ -185,6 +186,10 @@ export interface ProfileFields {
   heightCm?: ProfileField<number | null>;
   ethnicity?: ProfileField<string | null>;
   lookingFor?: ProfileField<string>;
+  hair?: ProfileField<string | null>;
+  eyes?: ProfileField<string | null>;
+  build?: ProfileField<string | null>;
+  weightKg?: ProfileField<number | null>;
 }
 
 export const profiles = pgTable('profiles', {
@@ -210,6 +215,11 @@ export const profiles = pgTable('profiles', {
   preferredAgeMin: integer('preferred_age_min').notNull().default(18),
   preferredAgeMax: integer('preferred_age_max').notNull().default(99),
   discoverable: boolean('discoverable').notNull().default(true),
+  /** Private. Raises matching people in suggestions; never hides anyone. */
+  appeal: jsonb('appeal')
+    .$type<AppealPreferences>()
+    .notNull()
+    .default({ interests: [], hair: [], eyes: [], builds: [] }),
   updatedAt: tstz('updated_at').notNull().defaultNow(),
 });
 

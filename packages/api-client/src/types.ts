@@ -68,6 +68,10 @@ export interface OwnProfile {
     heightCm?: Field<number | null>;
     ethnicity?: Field<string | null>;
     lookingFor?: Field<string>;
+    hair?: Field<string | null>;
+    eyes?: Field<string | null>;
+    build?: Field<string | null>;
+    weightKg?: Field<number | null>;
   };
   discoverable: boolean;
   updatedAt: string;
@@ -94,6 +98,10 @@ export interface PublicProfile {
     heightCm?: number | null;
     ethnicity?: string | null;
     lookingFor?: string;
+    hair?: string | null;
+    eyes?: string | null;
+    build?: string | null;
+    weightKg?: number | null;
   };
   badges: Badge[];
   distance: DistanceBand | null;

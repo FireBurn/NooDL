@@ -1,5 +1,13 @@
 import type { OwnProfile } from '@noodl/api-client';
-import type { GENDER_OPTIONS, Intent, ORIENTATION_OPTIONS, Visibility } from '@noodl/shared';
+import type {
+  BUILD_OPTIONS,
+  EYE_OPTIONS,
+  GENDER_OPTIONS,
+  HAIR_OPTIONS,
+  Intent,
+  ORIENTATION_OPTIONS,
+  Visibility,
+} from '@noodl/shared';
 
 export interface ProfileDraft {
   nickname: string;
@@ -23,6 +31,11 @@ export interface ProfileDraft {
   interestedInGenders: string[];
   ageMin: string;
   ageMax: string;
+  hair: string | null;
+  eyes: string | null;
+  build: string | null;
+  heightCm: string;
+  appearanceVisibility: Visibility;
 }
 
 export function draftFrom(
@@ -52,6 +65,11 @@ export function draftFrom(
     interestedInGenders: prefs?.interestedInGenders ?? [],
     ageMin: String(prefs?.preferredAgeMin ?? 18),
     ageMax: String(prefs?.preferredAgeMax ?? 99),
+    hair: f.hair?.value ?? null,
+    eyes: f.eyes?.value ?? null,
+    build: f.build?.value ?? null,
+    heightCm: f.heightCm?.value ? String(f.heightCm.value) : '',
+    appearanceVisibility: f.hair?.visibility ?? f.build?.visibility ?? 'public',
   };
 }
 
@@ -85,6 +103,22 @@ export function toRequests(d: ProfileDraft) {
       interests: { value: list(d.interests).slice(0, 20), visibility: d.interestsVisibility },
       lookingFor: { value: d.lookingFor, visibility: d.lookingForVisibility },
       ethnicity: { value: d.ethnicity || null, visibility: d.ethnicityVisibility },
+      hair: {
+        value: d.hair as (typeof HAIR_OPTIONS)[number] | null,
+        visibility: d.appearanceVisibility,
+      },
+      eyes: {
+        value: d.eyes as (typeof EYE_OPTIONS)[number] | null,
+        visibility: d.appearanceVisibility,
+      },
+      build: {
+        value: d.build as (typeof BUILD_OPTIONS)[number] | null,
+        visibility: d.appearanceVisibility,
+      },
+      heightCm: {
+        value: d.heightCm ? Number(d.heightCm) : null,
+        visibility: d.appearanceVisibility,
+      },
     },
     preferences: {
       interestedInGenders: d.interestedInGenders as (typeof GENDER_OPTIONS)[number][],

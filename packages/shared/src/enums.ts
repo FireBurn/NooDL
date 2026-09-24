@@ -212,3 +212,61 @@ export type ImagePolicy = (typeof IMAGE_POLICIES)[number];
 
 export const CLIENT_PLATFORMS = ['ios', 'android', 'web'] as const;
 export type ClientPlatform = (typeof CLIENT_PLATFORMS)[number];
+
+/** Appearance options. Every list allows "prefer not to say" by leaving the field unset. */
+export const HAIR_OPTIONS = [
+  'black',
+  'brown',
+  'blonde',
+  'red',
+  'grey',
+  'white',
+  'dyed',
+  'bald_or_shaved',
+  'other',
+] as const;
+export type HairOption = (typeof HAIR_OPTIONS)[number];
+export const HAIR_LABELS: Record<HairOption, string> = {
+  black: 'Black',
+  brown: 'Brown',
+  blonde: 'Blonde',
+  red: 'Red',
+  grey: 'Grey',
+  white: 'White',
+  dyed: 'Dyed',
+  bald_or_shaved: 'Bald or shaved',
+  other: 'Other',
+};
+
+export const EYE_OPTIONS = ['brown', 'blue', 'green', 'hazel', 'grey', 'other'] as const;
+export type EyeOption = (typeof EYE_OPTIONS)[number];
+export const EYE_LABELS: Record<EyeOption, string> = {
+  brown: 'Brown',
+  blue: 'Blue',
+  green: 'Green',
+  hazel: 'Hazel',
+  grey: 'Grey',
+  other: 'Other',
+};
+
+export const BUILD_OPTIONS = [
+  'slim',
+  'average',
+  'athletic',
+  'muscular',
+  'curvy',
+  'stocky',
+  'large',
+  'other',
+] as const;
+export type BuildOption = (typeof BUILD_OPTIONS)[number];
+export const BUILD_LABELS: Record<BuildOption, string> = {
+  slim: 'Slim',
+  average: 'Average',
+  athletic: 'Athletic',
+  muscular: 'Muscular',
+  curvy: 'Curvy',
+  stocky: 'Stocky',
+  large: 'Large',
+  other: 'Other',
+};

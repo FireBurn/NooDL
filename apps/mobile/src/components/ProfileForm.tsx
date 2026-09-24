@@ -1,9 +1,15 @@
 import {
+  BUILD_LABELS,
+  BUILD_OPTIONS,
+  EYE_LABELS,
+  EYE_OPTIONS,
   GENDER_LABELS,
   GENDER_OPTIONS,
   INTENT_LABELS,
   INTENTS,
   ORIENTATION_LABELS,
+  HAIR_LABELS,
+  HAIR_OPTIONS,
   ORIENTATION_OPTIONS,
 } from '@noodl/shared';
 import type { ProfileDraft } from '@/lib/profileDraft';
@@ -176,6 +182,50 @@ export function ProfileForm({
             label="your ethnicity"
             value={d.ethnicityVisibility}
             onChange={set('ethnicityVisibility')}
+          />
+        </Card>
+      </Section>
+
+      <Section
+        title="Appearance"
+        description="Optional. Leave anything blank to not say. These can help people who find them appealing, and never hide you from anyone."
+      >
+        <Card>
+          <Text variant="bodyBold">Hair</Text>
+          <ChipGroup
+            label="Hair"
+            multiple={false}
+            options={HAIR_OPTIONS.map((o) => ({ value: o, label: HAIR_LABELS[o] }))}
+            selected={d.hair ? [d.hair] : []}
+            onChange={(next) => set('hair')(next[0] === d.hair ? null : (next[0] ?? null))}
+          />
+          <Text variant="bodyBold">Eyes</Text>
+          <ChipGroup
+            label="Eyes"
+            multiple={false}
+            options={EYE_OPTIONS.map((o) => ({ value: o, label: EYE_LABELS[o] }))}
+            selected={d.eyes ? [d.eyes] : []}
+            onChange={(next) => set('eyes')(next[0] === d.eyes ? null : (next[0] ?? null))}
+          />
+          <Text variant="bodyBold">Build</Text>
+          <ChipGroup
+            label="Build"
+            multiple={false}
+            options={BUILD_OPTIONS.map((o) => ({ value: o, label: BUILD_LABELS[o] }))}
+            selected={d.build ? [d.build] : []}
+            onChange={(next) => set('build')(next[0] === d.build ? null : (next[0] ?? null))}
+          />
+          <TextField
+            label="Height in centimetres"
+            value={d.heightCm}
+            onChangeText={set('heightCm')}
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+          <VisibilityPicker
+            label="your appearance details"
+            value={d.appearanceVisibility}
+            onChange={set('appearanceVisibility')}
           />
         </Card>
       </Section>

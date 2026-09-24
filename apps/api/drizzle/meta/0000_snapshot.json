@@ -1,5 +1,5 @@
 {
-  "id": "3a544970-7745-4a19-84b7-46bea889951e",
+  "id": "2b593a8c-9c7a-45f8-81a8-cadb652b3323",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1862,6 +1862,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "appeal": {
+          "name": "appeal",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"interests\":[],\"hair\":[],\"eyes\":[],\"builds\":[]}'::jsonb"
         },
         "updated_at": {
           "name": "updated_at",
