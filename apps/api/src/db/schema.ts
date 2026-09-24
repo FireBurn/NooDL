@@ -483,7 +483,11 @@ export const reports = pgTable(
     details: text('details'),
     /** Copies of reported messages, retained under the evidence policy even if the conversation is deleted. */
     evidence: jsonb('evidence').$type<ReportEvidence>().notNull().default({ messages: [] }),
-    context: jsonb('context').$type<{ sharedIntents: Intent[]; nonSexualContext: boolean }>(),
+    context: jsonb('context').$type<{
+      sharedIntents: Intent[];
+      nonSexualContext: boolean;
+      possibleRetaliation?: boolean;
+    }>(),
     priority: text('priority').$type<'urgent' | 'normal'>().notNull(),
     status: text('status')
       .$type<'open' | 'in_review' | 'actioned' | 'dismissed'>()

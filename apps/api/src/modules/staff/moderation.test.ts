@@ -74,6 +74,23 @@ describe('reporting', () => {
     expect(row?.evidence.messages).toHaveLength(0);
   });
 
+  it('flags a counter-report made soon after being reported, without discarding it', async () => {
+    const a = await member(h);
+    const b = await member(h);
+    await a.request('POST', '/v1/reports', { subjectId: b.userId, category: 'harassment' });
+    await b.request('POST', '/v1/reports', { subjectId: a.userId, category: 'harassment' });
+    const [counter] = await h.deps.db
+      .select()
+      .from(reports)
+      .where(eq(reports.reporterId, b.userId));
+    const [original] = await h.deps.db
+      .select()
+      .from(reports)
+      .where(eq(reports.reporterId, a.userId));
+    expect(counter?.context?.possibleRetaliation).toBe(true);
+    expect(original?.context?.possibleRetaliation).toBe(false);
+  });
+
   it('gives the same answer for unknown accounts', async () => {
     const a = await member(h);
     const res = await a.request('POST', '/v1/reports', {

@@ -1,5 +1,5 @@
 import { SANCTIONS, uuidSchema, type Sanction } from '@noodl/shared';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../../db/client.js';
@@ -130,6 +130,19 @@ async function reverseSanctionEffects(
   if (sanction.kind === 'content_removal') {
     // Removed messages stay removed; restoring them would need a fresh decision on each message.
   }
+}
+
+async function distinctReporters(db: Database, subjectId: string, now: Date): Promise<number> {
+  const rows = await db
+    .selectDistinct({ reporterId: reports.reporterId })
+    .from(reports)
+    .where(
+      and(
+        eq(reports.subjectId, subjectId),
+        gt(reports.createdAt, new Date(now.getTime() - 30 * DAY_MS)),
+      ),
+    );
+  return rows.length;
 }
 
 export function staffRoutes(app: FastifyInstance, deps: Deps): void {
@@ -311,6 +324,10 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
       // The reporter's identity is not needed to judge the evidence and is withheld to prevent retaliation.
       createdAt: report.createdAt,
       subjectSanctionHistory: history.map((h) => ({ ...h, reversed: h.reversed !== null })),
+      // How many distinct people have reported the same person recently; context for the moderator, never a trigger.
+      recentDistinctReporters: report.subjectId
+        ? await distinctReporters(db, report.subjectId, deps.clock())
+        : 0,
     };
   });
 

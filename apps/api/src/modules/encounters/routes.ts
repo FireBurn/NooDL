@@ -4,11 +4,11 @@ import {
   uuidSchema,
   type EncounterStage,
 } from '@noodl/shared';
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, isNull, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../../db/client.js';
-import { encounterStages, messages, privateFeedback, profiles } from '../../db/schema.js';
+import { encounterStages, messages, privateFeedback, profiles, reports } from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
 import { errors } from '../../lib/errors.js';
 import { parse } from '../../lib/validate.js';
@@ -247,6 +247,25 @@ export function encounterRoutes(app: FastifyInstance, deps: Deps): void {
       const s = requireStaff(request);
       const { id } = parse(z.object({ id: uuidSchema }), request.params);
       const rows = await db.select().from(privateFeedback).where(eq(privateFeedback.subjectId, id));
+      // Feedback from someone in a report dispute with this person, in either direction, is counted separately.
+      const disputes = await db
+        .select({ reporterId: reports.reporterId, subjectId: reports.subjectId })
+        .from(reports)
+        .where(or(eq(reports.subjectId, id), eq(reports.reporterId, id)));
+      const disputed = new Set(
+        disputes
+          .flatMap((d) => [d.reporterId, d.subjectId])
+          .filter((x): x is string => Boolean(x) && x !== id),
+      );
+      // Reciprocal all-positive feedback between the same two people is a sign of review trading.
+      const given = await db.select().from(privateFeedback).where(eq(privateFeedback.authorId, id));
+      const allYes = (r: (typeof rows)[number]) =>
+        r.respectfulCommunication === 'yes' &&
+        r.photosAccurate !== 'no' &&
+        r.identityConsistent !== 'no';
+      const reciprocalPositive = rows.filter(
+        (r) => allYes(r) && given.some((g) => g.subjectId === r.authorId && allYes(g)),
+      ).length;
       const tally = (field: 'respectfulCommunication' | 'identityConsistent' | 'photosAccurate') =>
         rows.reduce<Record<string, number>>((acc, r) => {
           const v = r[field];
@@ -260,6 +279,8 @@ export function encounterRoutes(app: FastifyInstance, deps: Deps): void {
         identityConsistent: tally('identityConsistent'),
         photosAccurate: tally('photosAccurate'),
         notes: rows.filter((r) => r.note).map((r) => ({ note: r.note, createdAt: r.createdAt })),
+        fromPeopleInDisputes: rows.filter((r) => disputed.has(r.authorId)).length,
+        reciprocalPositive,
       };
     },
   );

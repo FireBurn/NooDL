@@ -24,7 +24,12 @@ interface ReportDetail {
   priority: string;
   status: string;
   details: string | null;
-  context: { sharedIntents: string[]; nonSexualContext: boolean } | null;
+  context: {
+    sharedIntents: string[];
+    nonSexualContext: boolean;
+    possibleRetaliation?: boolean;
+  } | null;
+  recentDistinctReporters: number;
   evidence: {
     messages: {
       id: string;
@@ -175,6 +180,8 @@ function Detail({ id, senior, onBack }: { id: string; senior: boolean; onBack: (
         respectfulCommunication: Record<string, number>;
         photosAccurate: Record<string, number>;
         identityConsistent: Record<string, number>;
+        fromPeopleInDisputes: number;
+        reciprocalPositive: number;
       }>('GET', `/staff/v1/users/${detail.data?.subjectId}/feedback`),
     enabled: Boolean(detail.data?.subjectId),
   });
@@ -242,7 +249,7 @@ function Detail({ id, senior, onBack }: { id: string; senior: boolean; onBack: (
                 Private feedback:{' '}
                 {feedback.data.total === 0
                   ? 'none'
-                  : `${feedback.data.total} entries. Respectful: ${tally(feedback.data.respectfulCommunication)}. Photos accurate: ${tally(feedback.data.photosAccurate)}. Identity consistent: ${tally(feedback.data.identityConsistent)}.`}
+                  : `${feedback.data.total} entries. Respectful: ${tally(feedback.data.respectfulCommunication)}. Photos accurate: ${tally(feedback.data.photosAccurate)}. Identity consistent: ${tally(feedback.data.identityConsistent)}. From people in a dispute with them: ${feedback.data.fromPeopleInDisputes}. Reciprocal all-positive pairs: ${feedback.data.reciprocalPositive}.`}
               </span>
             ) : null}
           </div>

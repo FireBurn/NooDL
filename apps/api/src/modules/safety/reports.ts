@@ -31,6 +31,7 @@ import { orderedPair } from '../relations.js';
  */
 export const REPORT_EVIDENCE_RETENTION_MS = 180 * DAY_MS;
 const MAX_REPORTS_PER_DAY = 20;
+export const RETALIATION_WINDOW_MS = 30 * DAY_MS;
 
 const USER_FACING_STATUS = {
   open: 'received',
@@ -117,13 +118,29 @@ export function reportRoutes(app: FastifyInstance, deps: Deps): void {
     const a = reporterProfile[0]?.intents ?? [];
     const b = subjectProfile[0]?.intents ?? [];
     const urgent = URGENT_REPORT_CATEGORIES.includes(body.category);
+    // A report made soon after the reporter was themselves reported by the same person is flagged for the moderator, never discarded.
+    const [counterReport] = await db
+      .select({ id: reports.id })
+      .from(reports)
+      .where(
+        and(
+          eq(reports.reporterId, body.subjectId),
+          eq(reports.subjectId, auth.userId),
+          gt(reports.createdAt, new Date(now.getTime() - RETALIATION_WINDOW_MS)),
+        ),
+      )
+      .limit(1);
     await db.insert(reports).values({
       reporterId: auth.userId,
       subjectId: body.subjectId,
       category: body.category,
       details: body.details ?? null,
       evidence,
-      context: { sharedIntents: sharedIntents(a, b), nonSexualContext: isNonSexualContext(a, b) },
+      context: {
+        sharedIntents: sharedIntents(a, b),
+        nonSexualContext: isNonSexualContext(a, b),
+        possibleRetaliation: Boolean(counterReport),
+      },
       // A sexual approach in a friendship-only connection is never deprioritised.
       priority: urgent ? 'urgent' : 'normal',
     });

@@ -142,6 +142,25 @@ describe('met and hooked up', () => {
   });
 });
 
+describe('manipulation signals', () => {
+  it('marks reciprocal all-positive feedback for moderators', async () => {
+    const { a, b, id } = await pair();
+    await a.request('POST', `/v1/conversations/${id}/stages/met/confirm`);
+    await b.request('POST', `/v1/conversations/${id}/stages/met/confirm`);
+    const good = {
+      respectfulCommunication: 'yes',
+      identityConsistent: 'yes',
+      photosAccurate: 'yes',
+    };
+    await a.request('POST', `/v1/conversations/${id}/stages/met/feedback`, good);
+    await b.request('POST', `/v1/conversations/${id}/stages/met/feedback`, good);
+    const mod = await staffMember(h, ['moderator']);
+    const summary = (await mod.request('GET', `/staff/v1/users/${b.userId}/feedback`)).json();
+    expect(summary.reciprocalPositive).toBe(1);
+    expect(summary.fromPeopleInDisputes).toBe(0);
+  });
+});
+
 describe('privacy of feedback', () => {
   it('never appears in public profile responses and is shown to moderators only as aggregates', async () => {
     const { a, b, id } = await pair();
