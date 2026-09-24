@@ -45,7 +45,11 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
     bodyLimit: 64 * 1024,
   });
 
-  await app.register(helmet, { contentSecurityPolicy: false });
+  // The web app and API are separate origins on the same site, so media may be embedded same-site only.
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'same-site' },
+  });
   await app.register(cors, {
     origin: deps.config.webOrigins,
     credentials: true,

@@ -20,7 +20,7 @@ const envSchema = z.object({
   STORAGE_DIR: z.string().default('.data/storage'),
   KEY_ENCRYPTION_KEY: base64Key.optional(),
   MEDIA_URL_SECRET: base64Key.optional(),
-  PUBLIC_API_URL: z.string().url().default('http://127.0.0.1:4000'),
+  PUBLIC_API_URL: z.string().url().default('http://localhost:4000'),
   /** Base URL of the web app, used in email links. Tokens go in the fragment so they never reach server logs. */
   WEB_APP_URL: z.string().url().default('http://localhost:8081'),
   WEB_ORIGINS: z.string().default('http://localhost:8081,http://localhost:5173'),
