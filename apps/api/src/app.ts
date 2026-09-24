@@ -16,6 +16,7 @@ import { profileRoutes } from './modules/profiles/routes.js';
 import { blockRoutes } from './modules/safety/blocks.js';
 import { reportRoutes } from './modules/safety/reports.js';
 import { staffRoutes } from './modules/staff/routes.js';
+import { verificationRoutes } from './modules/verification/routes.js';
 import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
 
 export interface BuildOptions {
@@ -115,6 +116,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   conversationRoutes(app, deps);
   reportRoutes(app, deps);
   staffRoutes(app, deps);
+  verificationRoutes(app, deps);
   devRoutes(app, deps);
 
   return app;

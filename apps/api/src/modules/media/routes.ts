@@ -9,6 +9,7 @@ import { errors } from '../../lib/errors.js';
 import { parse } from '../../lib/validate.js';
 import { requireAuth } from '../../plugins/auth.js';
 import type { Bucket } from '../../services/storage.js';
+import { expirePhotoCheck } from '../verification/service.js';
 import { canViewMedia, type MediaRow } from './access.js';
 import { MAX_UPLOAD_BYTES, newStorageKey, processImage } from './process.js';
 import { signMediaUrl, verifyMediaSignature } from './signing.js';
@@ -104,6 +105,8 @@ export async function mediaRoutes(app: FastifyInstance, deps: Deps): Promise<voi
           position: existing.length,
         })
         .returning({ id: media.id, status: media.status, visibility: media.visibility });
+      // A new photo has not been compared with the face check, so the photo badge lapses.
+      await expirePhotoCheck(db, auth.userId, deps.clock());
       return reply.code(201).send(row);
     },
   );

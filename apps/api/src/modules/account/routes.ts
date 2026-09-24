@@ -36,7 +36,10 @@ export async function checkSummaries(
     .where(eq(verificationChecks.userId, userId))
     .orderBy(desc(verificationChecks.submittedAt));
   return VERIFICATION_CHECKS.map((check) => {
-    const latest = rows.find((r) => r.check === check);
+    // Unfinished and withdrawn attempts do not replace an earlier decision.
+    const latest = rows.find(
+      (r) => r.check === check && r.state !== 'not_started' && r.state !== 'withdrawn',
+    );
     if (!latest) return { check, state: 'not_started' as const, decidedAt: null, expiresAt: null };
     const expired =
       latest.state === 'passed' && latest.expiresAt !== null && latest.expiresAt <= now;

@@ -1,5 +1,5 @@
 {
-  "id": "d74352e4-c5b0-4685-840b-09879427e999",
+  "id": "41a8364f-36d4-47fb-8a7a-37053b8d9e0f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2729,6 +2729,12 @@
         },
         "outcome_code": {
           "name": "outcome_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assistance_note": {
+          "name": "assistance_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
