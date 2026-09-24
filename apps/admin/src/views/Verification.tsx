@@ -15,6 +15,7 @@ interface CheckDetail {
   check: string;
   method: string;
   assistanceNote: string | null;
+  assessorAdvice: { outcome: string; tool: string; reason?: string } | null;
   statedDateOfBirth: string | null;
   evidence: { id: string; kind: string; available: boolean }[];
   comparison: { livenessEvidence: string[]; profilePhotos: string[] } | null;
@@ -75,6 +76,17 @@ function Review({ id, onBack }: { id: string; onBack: () => void }) {
           <p className="muted">
             Arrange the assisted check outside this console, then record the decision here.
           </p>
+        </div>
+      ) : null}
+      {d.assessorAdvice && d.assessorAdvice.outcome !== 'none' ? (
+        <div className="card">
+          <strong>
+            Automated advice ({d.assessorAdvice.tool}):{' '}
+            {d.assessorAdvice.outcome.replaceAll('_', ' ')}
+          </strong>
+          <span className="muted">
+            {d.assessorAdvice.reason} Advice only. Make your own judgement from the evidence.
+          </span>
         </div>
       ) : null}
       {d.statedDateOfBirth ? (

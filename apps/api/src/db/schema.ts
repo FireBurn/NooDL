@@ -181,6 +181,12 @@ export const verificationChecks = pgTable(
     expiresAt: tstz('expires_at'),
     /** Reason code shown to the user on failure. Free-text notes stay in the audit log. */
     outcomeCode: text('outcome_code'),
+    /** Advice from an automated assessor, shown to the reviewer; never decides the check. */
+    assessorAdvice: jsonb('assessor_advice').$type<{
+      outcome: string;
+      tool: string;
+      reason?: string;
+    }>(),
     /** Assisted route: what the person needs, in their own words. Deleted with the evidence. */
     assistanceNote: text('assistance_note'),
     /** For age checks: the date of birth on the evidence matched the stated one. */

@@ -1,5 +1,5 @@
 {
-  "id": "51d52b93-4353-488d-9185-e2082584e6fd",
+  "id": "ab2e9ea3-f230-41a9-9921-89de2190b761",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -3214,6 +3214,12 @@
         "outcome_code": {
           "name": "outcome_code",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assessor_advice": {
+          "name": "assessor_advice",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

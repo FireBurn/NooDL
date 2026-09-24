@@ -370,6 +370,7 @@ CREATE TABLE "verification_checks" (
 	"decided_at" timestamp with time zone,
 	"expires_at" timestamp with time zone,
 	"outcome_code" text,
+	"assessor_advice" jsonb,
 	"assistance_note" text,
 	"date_of_birth_matched" boolean
 );

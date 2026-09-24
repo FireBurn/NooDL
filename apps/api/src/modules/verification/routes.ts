@@ -208,9 +208,11 @@ export function verificationRoutes(app: FastifyInstance, deps: Deps): void {
           .update(verificationChallenges)
           .set({ usedAt: now })
           .where(eq(verificationChallenges.id, challenge.id));
+        // The assessor sees only the final frame here; its advice is stored for the reviewer and changes nothing.
+        const advice = await deps.assessor.assess('liveness', [image.body]);
         await db
           .update(verificationChecks)
-          .set({ state: 'submitted', submittedAt: now })
+          .set({ state: 'submitted', submittedAt: now, assessorAdvice: advice })
           .where(eq(verificationChecks.id, check.id));
       }
       return reply
@@ -236,6 +238,10 @@ export function verificationRoutes(app: FastifyInstance, deps: Deps): void {
         .returning();
       if (!check) throw new Error('Age check insert returned no row');
       await storeEvidence(deps, check.id, 'document_front', image.body, now);
+      await db
+        .update(verificationChecks)
+        .set({ assessorAdvice: await deps.assessor.assess('age', [image.body]) })
+        .where(eq(verificationChecks.id, check.id));
       if (alsoIdentity && !(await openCheck(db, auth.userId, 'identity'))) {
         const [identity] = await db
           .insert(verificationChecks)
@@ -431,6 +437,7 @@ export function verificationRoutes(app: FastifyInstance, deps: Deps): void {
       check: check.check,
       method: check.method,
       assistanceNote: check.assistanceNote,
+      assessorAdvice: check.assessorAdvice,
       statedDateOfBirth: user?.dateOfBirth ?? null,
       evidence: evidence.map((e) => ({ id: e.id, kind: e.kind, available: e.deleted === null })),
       comparison,

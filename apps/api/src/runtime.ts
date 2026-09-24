@@ -6,6 +6,7 @@ import type { Deps } from './deps.js';
 import { systemClock } from './lib/time.js';
 import { NoClassifier } from './services/classifier.js';
 import { LocalEventBus } from './services/events.js';
+import { NoAssessor } from './services/assessor.js';
 import { LocalKeyService } from './services/keys.js';
 import { DevOutboxMailer, SmtpMailer, type Mailer } from './services/mailer.js';
 import {
@@ -61,6 +62,7 @@ export function runtimeDeps(config: Config, handle: DatabaseHandle): Deps {
     // The key-encryption key comes from configuration; a KMS-backed KeyService should replace this before launch.
     keys: new LocalKeyService(config.keyEncryptionKey),
     classifier: new NoClassifier(),
+    assessor: new NoAssessor(),
     clock: systemClock,
   };
 }

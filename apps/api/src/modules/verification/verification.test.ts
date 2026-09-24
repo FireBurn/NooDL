@@ -121,6 +121,40 @@ describe('verification to activation', () => {
   });
 });
 
+describe('automated assessment', () => {
+  it('can advise the reviewer but never passes a check by itself', async () => {
+    h.deps.assessor = {
+      assess: async () => ({
+        outcome: 'looks_consistent',
+        tool: 'test-tool',
+        reason: 'fictitious',
+      }),
+    };
+    try {
+      const person = await signUp(h, { status: 'pending_verification' });
+      await completeLiveness(person);
+      const status = (await person.request('GET', '/v1/verification')).json();
+      expect(status.checks.find((c: { check: string }) => c.check === 'liveness').state).toBe(
+        'submitted',
+      );
+      const [row] = await h.deps.db
+        .select()
+        .from(verificationChecks)
+        .where(
+          and(
+            eq(verificationChecks.userId, person.userId),
+            eq(verificationChecks.check, 'liveness'),
+            eq(verificationChecks.state, 'submitted'),
+          ),
+        );
+      expect(row?.assessorAdvice?.outcome).toBe('looks_consistent');
+    } finally {
+      const { NoAssessor } = await import('../../services/assessor.js');
+      h.deps.assessor = new NoAssessor();
+    }
+  });
+});
+
 describe('under-age evidence', () => {
   it('opens an urgent moderation case', async () => {
     const person = await signUp(h, { status: 'pending_verification' });
