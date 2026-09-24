@@ -13,12 +13,18 @@ import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../../db/client.js';
-import { accountTokens, contactPreferences, sessions, users } from '../../db/schema.js';
+import {
+  accountTokens,
+  contactPreferences,
+  restrictedIdentifiers,
+  sessions,
+  users,
+} from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
 import { errors } from '../../lib/errors.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from '../../lib/passwords.js';
 import { addMs, HOUR_MS, MINUTE_MS } from '../../lib/time.js';
-import { hashToken, randomToken } from '../../lib/tokens.js';
+import { hashToken, identifierHash, randomToken } from '../../lib/tokens.js';
 import { parse } from '../../lib/validate.js';
 import { readPlatform, requireAuth, SESSION_COOKIE, setSessionCookie } from '../../plugins/auth.js';
 
@@ -138,6 +144,17 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
         );
       }
       if (age > 120) throw errors.validation({ dateOfBirth: 'Check your date of birth' });
+
+      const [restricted] = await db
+        .select()
+        .from(restrictedIdentifiers)
+        .where(
+          eq(
+            restrictedIdentifiers.identifierHash,
+            identifierHash(config.keyEncryptionKey, body.email),
+          ),
+        );
+      if (restricted) return reply.code(202).send({ status: 'check_email' });
 
       const passwordHash = await hashPassword(body.password);
       const inserted = await db

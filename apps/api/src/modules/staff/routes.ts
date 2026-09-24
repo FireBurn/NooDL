@@ -9,6 +9,7 @@ import {
   media,
   messages,
   reports,
+  restrictedIdentifiers,
   sanctions,
   staff,
   staffSessions,
@@ -18,7 +19,7 @@ import type { Deps } from '../../deps.js';
 import { errors } from '../../lib/errors.js';
 import { burnPasswordCheck, verifyPassword } from '../../lib/passwords.js';
 import { DAY_MS } from '../../lib/time.js';
-import { hashToken, randomToken } from '../../lib/tokens.js';
+import { hashToken, identifierHash, randomToken } from '../../lib/tokens.js';
 import { parse } from '../../lib/validate.js';
 import { revokeAllSessions } from '../auth/routes.js';
 import { bucketFor } from '../media/routes.js';
@@ -50,6 +51,7 @@ const SENIOR_ONLY: readonly Sanction[] = ['permanent_ban'];
 
 async function applySanctionEffects(
   db: Database,
+  kek: Buffer,
   input: z.infer<typeof sanctionSchema>,
   now: Date,
 ): Promise<Date | null> {
@@ -63,13 +65,24 @@ async function applySanctionEffects(
       await revokeAllSessions(db, input.subjectId, now);
       return until;
     }
-    case 'permanent_ban':
+    case 'permanent_ban': {
       await db
         .update(users)
         .set({ status: 'banned', suspendedUntil: null })
         .where(eq(users.id, input.subjectId));
       await revokeAllSessions(db, input.subjectId, now);
+      const [subject] = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, input.subjectId));
+      if (subject) {
+        await db
+          .insert(restrictedIdentifiers)
+          .values({ identifierHash: identifierHash(kek, subject.email), reason: 'permanent_ban' })
+          .onConflictDoNothing();
+      }
       return null;
+    }
     case 'content_removal':
       if (input.messageIds?.length) {
         await db
@@ -88,8 +101,20 @@ async function applySanctionEffects(
 
 async function reverseSanctionEffects(
   db: Database,
+  kek: Buffer,
   sanction: typeof sanctions.$inferSelect,
 ): Promise<void> {
+  if (sanction.kind === 'permanent_ban') {
+    const [subject] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, sanction.subjectId));
+    if (subject) {
+      await db
+        .delete(restrictedIdentifiers)
+        .where(eq(restrictedIdentifiers.identifierHash, identifierHash(kek, subject.email)));
+    }
+  }
   if (sanction.kind === 'temporary_suspension' || sanction.kind === 'permanent_ban') {
     const [user] = await db
       .select({ status: users.status })
@@ -301,7 +326,7 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
       .where(eq(users.id, input.subjectId));
     if (!subject) throw errors.notFound();
     const now = deps.clock();
-    const expiresAt = await applySanctionEffects(db, input, now);
+    const expiresAt = await applySanctionEffects(db, deps.config.keyEncryptionKey, input, now);
     const [row] = await db
       .insert(sanctions)
       .values({
@@ -330,7 +355,7 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
       .where(and(eq(sanctions.id, id), isNull(sanctions.reversedAt)))
       .returning();
     if (!row) throw errors.notFound();
-    await reverseSanctionEffects(db, row);
+    await reverseSanctionEffects(db, deps.config.keyEncryptionKey, row);
     await audit(db, s.staffId, 'reverse_sanction', 'sanction', id);
     return { reversed: true };
   });
@@ -397,7 +422,7 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
         .update(sanctions)
         .set({ reversedAt: now, reversedBy: s.staffId })
         .where(eq(sanctions.id, row.sanction.id));
-      await reverseSanctionEffects(db, row.sanction);
+      await reverseSanctionEffects(db, deps.config.keyEncryptionKey, row.sanction);
     }
     await audit(db, s.staffId, 'decide_appeal', 'appeal', id, { outcome });
     return { status: outcome };

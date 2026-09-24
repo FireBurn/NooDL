@@ -229,6 +229,12 @@ CREATE TABLE "reports" (
 	"evidence_delete_after" timestamp with time zone
 );
 --> statement-breakpoint
+CREATE TABLE "restricted_identifiers" (
+	"identifier_hash" text PRIMARY KEY NOT NULL,
+	"reason" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "sanctions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"subject_id" uuid NOT NULL,

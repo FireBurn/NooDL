@@ -102,6 +102,17 @@ export const devOutbox = pgTable('dev_outbox', {
   createdAt: createdAt(),
 });
 
+/**
+ * Keyed hashes of emails belonging to permanently banned accounts, kept after
+ * erasure so the same address cannot simply register again. Not a device
+ * fingerprint; mistakes are corrected through appeals.
+ */
+export const restrictedIdentifiers = pgTable('restricted_identifiers', {
+  identifierHash: text('identifier_hash').primaryKey(),
+  reason: text('reason').$type<'permanent_ban'>().notNull(),
+  createdAt: createdAt(),
+});
+
 // Verification --------------------------------------------------------------
 
 export const verificationChecks = pgTable(

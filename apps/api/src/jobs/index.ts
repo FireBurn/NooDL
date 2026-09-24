@@ -1,0 +1,25 @@
+import type { Deps } from '../deps.js';
+import { eraseClosedAccounts } from '../modules/account/lifecycle.js';
+import { deleteExpiredEvidence } from '../modules/verification/service.js';
+import { deleteExpiredReportEvidence, deleteExpiredSessions } from './retention.js';
+
+export interface JobResult {
+  name: string;
+  processed: number;
+}
+
+/** Periodic housekeeping. Each job is idempotent, so a crashed run can simply be repeated. */
+export const PERIODIC_JOBS: { name: string; run: (deps: Deps) => Promise<number> }[] = [
+  { name: 'delete_expired_verification_evidence', run: deleteExpiredEvidence },
+  { name: 'erase_closed_accounts', run: eraseClosedAccounts },
+  { name: 'delete_expired_report_evidence', run: deleteExpiredReportEvidence },
+  { name: 'delete_expired_sessions', run: deleteExpiredSessions },
+];
+
+export async function runPeriodicJobs(deps: Deps): Promise<JobResult[]> {
+  const results: JobResult[] = [];
+  for (const job of PERIODIC_JOBS) {
+    results.push({ name: job.name, processed: await job.run(deps) });
+  }
+  return results;
+}
