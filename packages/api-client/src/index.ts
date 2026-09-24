@@ -380,6 +380,13 @@ export class NoodlClient {
   withdrawCheck = (check: string) => this.request<void>('DELETE', `/v1/verification/${check}`);
 
   // Health
+  healthNudges = () =>
+    this.request<{
+      nudges: { id: string; receivedOn: string; text: string }[];
+      services: HealthService[];
+    }>('GET', '/v1/health/nudges');
+  sendHealthNudges = (conversationIds: string[]) =>
+    this.request<{ status: string }>('POST', '/v1/health/nudges', { conversationIds });
   diary = () =>
     this.request<{ entries: { id: string; occurredOn: string; note: string }[] }>(
       'GET',

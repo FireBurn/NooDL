@@ -13,6 +13,7 @@ export const NOTIFICATION_TEXT = {
   match: { title: 'NooDL', body: 'You have something new' },
   request: { title: 'NooDL', body: 'You have something new' },
   reminder: { title: 'NooDL', body: 'You have a reminder' },
+  private_message: { title: 'NooDL', body: 'You have a private message' },
 } as const;
 export type NotificationKind = keyof typeof NOTIFICATION_TEXT;
 

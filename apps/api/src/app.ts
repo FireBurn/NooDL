@@ -17,6 +17,7 @@ import { discoveryRoutes } from './modules/discovery/routes.js';
 import { encounterRoutes } from './modules/encounters/routes.js';
 import { vouchRoutes } from './modules/encounters/vouches.js';
 import { diaryRoutes } from './modules/health/diary.js';
+import { nudgeRoutes } from './modules/health/nudges.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { liveRoutes } from './modules/live/routes.js';
 import { notificationRoutes } from './modules/notifications/routes.js';
@@ -164,6 +165,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   vouchRoutes(app, deps);
   healthRoutes(app, deps);
   diaryRoutes(app, deps);
+  nudgeRoutes(app, deps);
   notificationRoutes(app, deps);
   await liveRoutes(app, deps, metrics.liveConnections);
   reportRoutes(app, deps);

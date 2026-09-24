@@ -10,6 +10,7 @@ import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { api, errorMessage } from '@/lib/api';
 import { Diary } from '@/components/Diary';
+import { ReceivedNudges, SendNudges } from '@/components/HealthNudges';
 import { useMe } from '@/lib/session';
 import { reminderIcs } from '@/lib/calendar';
 import { Platform, Share } from 'react-native';
@@ -135,6 +136,8 @@ export default function Health() {
           <Text muted>We do not have checked services for your country yet.</Text>
         )}
       </Section>
+      <ReceivedNudges />
+      {me.data?.features.exposure_notifications ? <SendNudges /> : null}
       {me.data?.features.encounter_diary ? <Diary /> : null}
     </Screen>
   );

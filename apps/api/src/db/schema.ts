@@ -795,6 +795,29 @@ export const consentRecords = pgTable(
   (t) => [index('consent_records_user_idx').on(t.userId, t.purpose)],
 );
 
+/**
+ * Exposure nudges (model C in docs/EXPOSURE_NOTIFICATIONS.md): a generic
+ * suggestion to consider a sexual-health check. The recipient's record never
+ * says who sent it; the sender's record never says to whom.
+ */
+export const healthNudges = pgTable('health_nudges', {
+  id: id(),
+  recipientId: uuid('recipient_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+  readAt: tstz('read_at'),
+});
+
+/** When someone last sent nudges, for rate limiting only. No recipients are recorded. */
+export const nudgeSends = pgTable('nudge_sends', {
+  id: id(),
+  senderId: uuid('sender_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+});
+
 // Infrastructure ------------------------------------------------------------
 
 /** One push token per signed-in session; revoked with the session. */
