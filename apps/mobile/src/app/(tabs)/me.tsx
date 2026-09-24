@@ -60,6 +60,12 @@ export default function Me() {
           onPress={() => router.push('/settings/photos')}
         />
         <ListRow
+          icon="heart"
+          label="What appeals to you"
+          description="Private. Raises people in your suggestions; never hides anyone"
+          onPress={() => router.push('/settings/appeal')}
+        />
+        <ListRow
           icon="shield"
           label="Verification"
           description="Your checks and badges"
