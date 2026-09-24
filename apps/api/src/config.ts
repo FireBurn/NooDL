@@ -38,6 +38,8 @@ const envSchema = z.object({
   /** Push notifications: `dev` records locally, `expo` sends through Expo, `none` sends nothing. */
   PUSH_PROVIDER: z.enum(['dev', 'expo', 'none']).default('dev'),
   EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** Bearer token for /metrics. Unset: the endpoint does not exist. */
+  METRICS_TOKEN: z.string().min(24).optional(),
   /** WebAuthn relying party ID: the registrable domain of the web app, for example noodl.fireburn.co.uk. */
   WEBAUTHN_RP_ID: z.string().default('localhost'),
   /** Comma-separated kill switches, for example `image_messages,chat_requests`. See lib/features.ts. */
@@ -60,6 +62,7 @@ export interface Config {
   logLevel: string;
   disabledFeatures: string[];
   webauthnRpId: string;
+  metricsToken: string | undefined;
   smtpUrl: string | undefined;
   mailFrom: string;
   s3: {
@@ -127,6 +130,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((f) => f.trim())
       .filter(Boolean),
     webauthnRpId: e.WEBAUTHN_RP_ID,
+    metricsToken: e.METRICS_TOKEN,
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     s3:

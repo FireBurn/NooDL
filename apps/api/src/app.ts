@@ -29,6 +29,7 @@ import { staffRoutes } from './modules/staff/routes.js';
 import { dateOfBirthRoutes } from './modules/verification/dob.js';
 import { verificationRoutes } from './modules/verification/routes.js';
 import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
+import { registerMetrics } from './plugins/metrics.js';
 
 export interface BuildOptions {
   /** Disable request logging (tests). */
@@ -123,6 +124,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   );
 
   registerAuth(app, deps);
+  const metrics = registerMetrics(app, deps);
   app.decorateRequest('staff', null);
 
   app.get('/health', { config: { access: 'none', rateLimit: false } }, async () => ({
@@ -155,7 +157,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   encounterRoutes(app, deps);
   healthRoutes(app, deps);
   notificationRoutes(app, deps);
-  await liveRoutes(app, deps);
+  await liveRoutes(app, deps, metrics.liveConnections);
   reportRoutes(app, deps);
   staffRoutes(app, deps);
   staffAdminRoutes(app, deps);

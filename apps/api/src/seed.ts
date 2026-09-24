@@ -276,15 +276,13 @@ if (ids[0] && ids[3]) {
     [jo, 'I am. There is a café near me that runs a Thursday night.'],
   ];
   for (const [i, [sender, body]] of script.entries()) {
-    await db
-      .insert(messages)
-      .values({
-        conversationId,
-        senderId: sender,
-        kind: 'text',
-        body,
-        createdAt: new Date(now.getTime() - (10 - i) * 60_000),
-      });
+    await db.insert(messages).values({
+      conversationId,
+      senderId: sender,
+      kind: 'text',
+      body,
+      createdAt: new Date(now.getTime() - (10 - i) * 60_000),
+    });
   }
   await db.insert(messages).values({
     conversationId,

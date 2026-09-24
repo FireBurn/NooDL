@@ -6,7 +6,11 @@ import { requireAuth } from '../../plugins/auth.js';
 
 const PING_INTERVAL_MS = 25_000;
 
-export async function liveRoutes(app: FastifyInstance, deps: Deps): Promise<void> {
+export async function liveRoutes(
+  app: FastifyInstance,
+  deps: Deps,
+  connections: { value: number } = { value: 0 },
+): Promise<void> {
   await app.register(websocket, { options: { maxPayload: 1024 } });
 
   app.get(
@@ -23,6 +27,7 @@ export async function liveRoutes(app: FastifyInstance, deps: Deps): Promise<void
     },
     (socket, request) => {
       const auth = requireAuth(request);
+      connections.value += 1;
       const unsubscribe = deps.events.subscribe(auth.userId, (event) => {
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(event));
       });
@@ -32,6 +37,7 @@ export async function liveRoutes(app: FastifyInstance, deps: Deps): Promise<void
       // Clients never send anything meaningful; close if they try.
       socket.on('message', () => socket.close(1008, 'Unexpected message'));
       socket.on('close', () => {
+        connections.value -= 1;
         clearInterval(ping);
         unsubscribe();
       });
