@@ -1,0 +1,6 @@
+# Native end-to-end flows. Not yet run: needs an Android device or emulator (this machine has no KVM).
+# Run: seed the API, install the APK built with EXPO_PUBLIC_API_URL pointing at it, then `maestro test .maestro`.
+flows:
+  - '*.yaml'
+excludeFlows:
+  - config.yaml

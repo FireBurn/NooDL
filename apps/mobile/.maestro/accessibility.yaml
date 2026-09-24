@@ -1,0 +1,11 @@
+appId: uk.co.fireburn.noodl
+name: Key controls expose accessible labels
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: .*
+    label: Create an account
+- tapOn: Create an account
+- assertVisible: Date of birth
+- assertVisible: I agree to the terms and community standards

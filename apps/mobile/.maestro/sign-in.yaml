@@ -1,0 +1,16 @@
+appId: uk.co.fireburn.noodl
+name: A seeded member signs in and sees suggestions
+---
+- launchApp:
+    clearState: true
+- tapOn: I already have an account
+- tapOn: Email
+- inputText: robin@example.test
+- tapOn: Password
+- inputText: noodl development password
+- tapOn:
+    text: Sign in
+    index: 0
+- assertVisible: Discover
+- assertVisible:
+    text: .*Why you are seeing them.*

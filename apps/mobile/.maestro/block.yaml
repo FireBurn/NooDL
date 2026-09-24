@@ -1,0 +1,15 @@
+appId: uk.co.fireburn.noodl
+name: Blocking removes someone from discovery at once
+---
+- runFlow: sign-in.yaml
+- tapOn:
+    text: Nia.*
+- scrollUntilVisible:
+    element: Block
+- tapOn: Block
+- tapOn:
+    text: Block
+    index: 1
+- assertVisible: Discover
+- assertNotVisible:
+    text: Nia.*

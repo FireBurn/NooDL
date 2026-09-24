@@ -1,0 +1,13 @@
+appId: uk.co.fireburn.noodl
+name: A matched member sends a message
+---
+- runFlow: sign-in.yaml
+- tapOn: Chats
+- tapOn:
+    text: Jo.*
+- tapOn: Message Jo
+- inputText: Hello from the native test
+- tapOn: Send
+- assertVisible: Hello from the native test
+- assertVisible:
+    text: .*held back.*
