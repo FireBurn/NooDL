@@ -19,12 +19,10 @@ test('the app stays usable on a slow connection', async ({ page, context }) => {
   await expect(page.getByRole('button', { name: /^Robin|^Jo|^Morgan|^Ash/ }).first()).toBeVisible({
     timeout: 30_000,
   });
-  test
-    .info()
-    .annotations.push({
-      type: 'duration',
-      description: `${Date.now() - started} ms from first request to people shown`,
-    });
+  test.info().annotations.push({
+    type: 'duration',
+    description: `${Date.now() - started} ms from first request to people shown`,
+  });
 });
 
 test('losing the connection shows the offline state, not a crash', async ({ page, context }) => {

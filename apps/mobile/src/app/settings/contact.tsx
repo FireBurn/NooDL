@@ -97,6 +97,23 @@ export default function Contact() {
         ) : null}
       </Section>
       <Section
+        title="Sexual messages"
+        description="If NooDL's checks think a message is sexual and you have not allowed that, it is held back and you choose whether to see it. Friendship-only connections always hold them."
+      >
+        {me.data?.features.explicit_text || p.explicitText ? (
+          <ToggleRow
+            label="Allow sexual messages"
+            value={p.explicitText}
+            onChange={(explicitText) => save.mutate({ explicitText })}
+          />
+        ) : (
+          <Text variant="small" muted>
+            Sexual messages are always held back in this app. Where the law allows, you can change
+            this on the NooDL website.
+          </Text>
+        )}
+      </Section>
+      <Section
         title="Notifications"
         description="Notifications never show names, messages or anything about your health. They only say that something new is waiting."
       >

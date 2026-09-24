@@ -28,6 +28,7 @@ import {
   openConversationBetween,
   viewerRelation,
 } from '../relations.js';
+import { featureEnabled } from '../../lib/features.js';
 import { recordConsent } from '../account/consents.js';
 import { shapeProfile } from './view.js';
 
@@ -192,6 +193,19 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
   app.put('/v1/preferences/contact', { config: { access: 'account' } }, async (request) => {
     const auth = requireAuth(request);
     const update = parse(contactPreferencesSchema, request.body);
+    // Opting in to sexual content happens only where that feature is enabled for this country and platform.
+    if (
+      update.explicitText === true &&
+      !featureEnabled(deps.config, auth.country, auth.platform, 'explicit_text')
+    ) {
+      throw errors.unavailable('not_available_here', 'This setting is not available here.');
+    }
+    if (
+      update.images === 'including_intimate' &&
+      !featureEnabled(deps.config, auth.country, auth.platform, 'intimate_media')
+    ) {
+      throw errors.unavailable('not_available_here', 'This setting is not available here.');
+    }
     const [row] = await db
       .update(contactPreferences)
       .set(update)

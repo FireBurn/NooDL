@@ -11,7 +11,7 @@ import { hashPassword } from '../lib/passwords.js';
 import { sealTotpSecret, totpFor } from '../modules/staff/auth.js';
 import type { Deps } from '../deps.js';
 import type { ClassifierVerdict, StaffRole } from '@noodl/shared';
-import type { ImageClassifier } from '../services/classifier.js';
+import { NoTextClassifier, type ImageClassifier } from '../services/classifier.js';
 import { NoAssessor } from '../services/assessor.js';
 import { LocalKeyService } from '../services/keys.js';
 import { DevOutboxMailer } from '../services/mailer.js';
@@ -84,6 +84,7 @@ export async function createHarness(options: { rateLimit?: boolean } = {}): Prom
     keys: new LocalKeyService(config.keyEncryptionKey),
     classifier,
     assessor: new NoAssessor(),
+    textClassifier: new NoTextClassifier(),
     clock: () => now.value,
   };
   const app = await buildApp(deps, { logger: false, rateLimit: options.rateLimit ?? false });

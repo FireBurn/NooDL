@@ -17,13 +17,22 @@ import { useMe } from '@/lib/session';
 import { useTheme } from '@/theme';
 
 const WITHHELD_TEXT: Record<string, string> = {
+  possibly_explicit_text: 'A message was held back because it may be sexual.',
   not_checked:
     'An image was held back because it could not be checked, and you have not agreed to intimate images in this chat.',
   classified_explicit:
     'An image was held back because it may be intimate and you have not agreed to intimate images in this chat.',
 };
 
-function Bubble({ m, otherName }: { m: Message; otherName: string }) {
+function Bubble({
+  m,
+  otherName,
+  onReveal,
+}: {
+  m: Message;
+  otherName: string;
+  onReveal: (id: string) => void;
+}) {
   const t = useTheme();
   const mine = m.mine;
   const bg = mine ? t.colours.primary : t.colours.surface;
@@ -37,6 +46,18 @@ function Bubble({ m, otherName }: { m: Message; otherName: string }) {
         <Text variant="small" colour={fg} style={{ flex: 1 }}>
           {WITHHELD_TEXT[m.withheldReason ?? 'not_checked']}
         </Text>
+        {m.withheldReason === 'possibly_explicit_text' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show this message"
+            onPress={() => onReveal(m.id)}
+            style={{ paddingVertical: 8 }}
+          >
+            <Text variant="bodyBold" colour={fg}>
+              Show it
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   } else if (m.kind === 'image' && m.availableOnWeb) {
@@ -367,7 +388,17 @@ export default function Chat() {
               ) : null}
             </View>
           }
-          renderItem={({ item }) => <Bubble m={item} otherName={otherName} />}
+          renderItem={({ item }) => (
+            <Bubble
+              m={item}
+              otherName={otherName}
+              onReveal={(messageId) =>
+                void api
+                  .revealMessage(id, messageId)
+                  .then(() => queryClient.invalidateQueries({ queryKey: ['messages', id] }))
+              }
+            />
+          )}
           ListEmptyComponent={
             <Text muted align="center">
               Say hello. Be kind and take your time.

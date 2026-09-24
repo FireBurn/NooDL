@@ -277,6 +277,8 @@ export class NoodlClient {
     this.request<Message>('POST', `/v1/conversations/${id}/messages`, { body, clientId });
   sendImage = (id: string, file: UploadFile, explicit: boolean) =>
     this.upload<Message>(`/v1/conversations/${id}/images`, file, { explicit: String(explicit) });
+  revealMessage = (id: string, messageId: string) =>
+    this.request<Message>('POST', `/v1/conversations/${id}/messages/${messageId}/reveal`);
   markRead = (id: string) => this.request<void>('POST', `/v1/conversations/${id}/read`);
   setIntimateConsent = (id: string, granted: boolean) =>
     this.request<{ granted: boolean }>('PUT', `/v1/conversations/${id}/intimate-consent`, {

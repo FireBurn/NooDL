@@ -18,3 +18,20 @@ export class NoClassifier implements ImageClassifier {
     return 'unknown';
   }
 }
+
+/**
+ * Text classifier interface. `explicit` means sexually explicit language.
+ * None is configured yet; choosing one needs Mike's approval. With none,
+ * nothing is held, because holding ordinary conversation would do more harm.
+ */
+export interface TextClassifier {
+  readonly name: string;
+  classify(text: string): Promise<'safe' | 'explicit' | 'unknown'>;
+}
+
+export class NoTextClassifier implements TextClassifier {
+  readonly name = 'none';
+  async classify(): Promise<'unknown'> {
+    return 'unknown';
+  }
+}

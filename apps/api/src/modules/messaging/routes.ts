@@ -108,7 +108,21 @@ export function viewMessage(
 ): MessageView {
   const mine = row.senderId === viewer.userId;
   const base = { id: row.id, senderId: row.senderId, mine, createdAt: row.createdAt };
-  if (row.kind === 'text') return { ...base, kind: 'text', body: row.body };
+  if (row.kind === 'text') {
+    // Held text stays hidden from the recipient until they choose to reveal it.
+    if (row.delivery === 'held' && !mine)
+      return {
+        ...base,
+        kind: 'withheld',
+        withheldReason: row.heldReason ?? 'possibly_explicit_text',
+      };
+    return {
+      ...base,
+      kind: 'text',
+      body: row.body,
+      ...(row.delivery === 'held' ? { notDelivered: true } : {}),
+    };
+  }
   if (row.delivery === 'held') {
     return mine
       ? {
@@ -278,6 +292,20 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
       await assertCanSend(db, m);
       await assertMayContact(db, auth.userId, deps.clock());
       const now = deps.clock();
+      // Sexually explicit text is held unless the recipient allows it and the connection is not friendship-only.
+      const verdict = await deps.textClassifier.classify(body.body);
+      let hold = false;
+      if (verdict === 'explicit') {
+        const [prefs] = await db
+          .select({ explicitText: contactPreferences.explicitText })
+          .from(contactPreferences)
+          .where(eq(contactPreferences.userId, m.otherId));
+        const [mine, theirs] = await Promise.all([
+          intentsOf(db, auth.userId),
+          intentsOf(db, m.otherId),
+        ]);
+        hold = !prefs?.explicitText || isNonSexualContext(mine, theirs);
+      }
       const [row] = await db
         .insert(messages)
         .values({
@@ -287,6 +315,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
           body: body.body,
           clientId: body.clientId ?? null,
           createdAt: now,
+          ...(hold ? { delivery: 'held' as const, heldReason: 'possibly_explicit_text' } : {}),
         })
         .onConflictDoNothing({ target: [messages.senderId, messages.clientId] })
         .returning();
@@ -302,7 +331,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
         return reply.code(200).send(viewMessage(original, auth, deps.config));
       }
       await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, id));
-      await notifyUnlessMuted(deps, id, m.otherId);
+      if (row.delivery === 'delivered') await notifyUnlessMuted(deps, id, m.otherId);
       return reply.code(201).send(viewMessage(row, auth, deps.config));
     },
   );
@@ -403,6 +432,35 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
       // Held images are never announced: the recipient learns of them only inside the conversation.
       if (row.delivery === 'delivered') await notifyUnlessMuted(deps, id, m.otherId);
       return reply.code(201).send(viewMessage(row, auth, deps.config));
+    },
+  );
+
+  /** The recipient chooses to see a held text message. This applies to that message only. */
+  app.post(
+    '/v1/conversations/:id/messages/:messageId/reveal',
+    { config: { access: 'account' } },
+    async (request) => {
+      const auth = requireAuth(request);
+      const { id, messageId } = parse(
+        z.object({ id: uuidSchema, messageId: uuidSchema }),
+        request.params,
+      );
+      await membershipFor(db, id, auth.userId);
+      const [row] = await db
+        .update(messages)
+        .set({ delivery: 'delivered', heldReason: null })
+        .where(
+          and(
+            eq(messages.id, messageId),
+            eq(messages.conversationId, id),
+            eq(messages.kind, 'text'),
+            eq(messages.delivery, 'held'),
+            ne(messages.senderId, auth.userId),
+          ),
+        )
+        .returning();
+      if (!row) throw errors.notFound();
+      return viewMessage(row, auth, deps.config);
     },
   );
 
