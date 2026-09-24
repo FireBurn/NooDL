@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, lte, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, notExists, or, sql } from 'drizzle-orm';
 import { chatRequests, conversations, media, messages, reports, sessions } from '../db/schema.js';
 import type { Deps } from '../deps.js';
 import { DAY_MS } from '../lib/time.js';
@@ -9,7 +9,13 @@ export async function deleteExpiredReportEvidence(deps: Deps): Promise<number> {
   const rows = await deps.db
     .update(reports)
     .set({ evidence: { messages: [] }, details: null, evidenceDeleteAfter: null })
-    .where(and(isNotNull(reports.evidenceDeleteAfter), lte(reports.evidenceDeleteAfter, now)))
+    .where(
+      and(
+        isNotNull(reports.evidenceDeleteAfter),
+        lte(reports.evidenceDeleteAfter, now),
+        isNull(reports.legalHoldAt),
+      ),
+    )
     .returning({ id: reports.id });
   return rows.length;
 }
@@ -32,14 +38,27 @@ export const CLOSED_CONVERSATION_RETENTION_MS = 90 * DAY_MS;
 /** Chat-request face photos no longer attached to a live request. */
 export const ORPHAN_FACE_PHOTO_RETENTION_MS = 30 * DAY_MS;
 
+/** Reporter and subject pairs of reports under legal hold; their conversations are preserved. */
+async function heldPairs(deps: Deps): Promise<Set<string>> {
+  const rows = await deps.db
+    .select({ reporterId: reports.reporterId, subjectId: reports.subjectId })
+    .from(reports)
+    .where(isNotNull(reports.legalHoldAt));
+  return new Set(
+    rows.filter((r) => r.reporterId && r.subjectId).map((r) => `${r.reporterId}:${r.subjectId}`),
+  );
+}
+
 export async function deleteClosedConversationContent(deps: Deps): Promise<number> {
   const cutoff = new Date(deps.clock().getTime() - CLOSED_CONVERSATION_RETENTION_MS);
   const old = await deps.db
-    .select({ id: conversations.id })
+    .select({ id: conversations.id, userA: conversations.userA, userB: conversations.userB })
     .from(conversations)
     .where(and(isNotNull(conversations.closedAt), lte(conversations.closedAt, cutoff)));
+  const held = await heldPairs(deps);
   let deleted = 0;
-  for (const { id } of old) {
+  for (const { id, userA, userB } of old) {
+    if (held.has(`${userA}:${userB}`) || held.has(`${userB}:${userA}`)) continue;
     const withMedia = await deps.db
       .select({ mediaId: messages.mediaId })
       .from(messages)

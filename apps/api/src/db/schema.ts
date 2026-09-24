@@ -560,6 +560,9 @@ export const reports = pgTable(
     createdAt: createdAt(),
     closedAt: tstz('closed_at'),
     evidenceDeleteAfter: tstz('evidence_delete_after'),
+    /** Legal hold: evidence, related messages and the reported account are preserved until released. */
+    legalHoldAt: tstz('legal_hold_at'),
+    legalHoldBy: uuid('legal_hold_by'),
   },
   (t) => [
     index('reports_queue_idx').on(t.status, t.priority, t.createdAt),

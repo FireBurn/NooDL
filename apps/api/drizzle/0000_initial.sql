@@ -295,7 +295,9 @@ CREATE TABLE "reports" (
 	"assigned_to" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"closed_at" timestamp with time zone,
-	"evidence_delete_after" timestamp with time zone
+	"evidence_delete_after" timestamp with time zone,
+	"legal_hold_at" timestamp with time zone,
+	"legal_hold_by" uuid
 );
 --> statement-breakpoint
 CREATE TABLE "restricted_identifiers" (

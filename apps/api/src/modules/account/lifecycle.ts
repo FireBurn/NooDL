@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../../db/client.js';
@@ -89,6 +89,13 @@ export async function eraseClosedAccounts(deps: Deps): Promise<number> {
       ),
     );
   for (const { id } of due) {
+    // An account that is the subject of a case under legal hold is kept until the hold is released.
+    const [held] = await deps.db
+      .select({ id: reports.id })
+      .from(reports)
+      .where(and(eq(reports.subjectId, id), isNotNull(reports.legalHoldAt)))
+      .limit(1);
+    if (held) continue;
     const files = await deps.db.select().from(media).where(eq(media.ownerId, id));
     for (const f of files) await deps.storage.delete(bucketFor(f.purpose), f.storageKey);
     const evidence = await deps.db

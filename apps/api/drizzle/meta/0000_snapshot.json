@@ -1,5 +1,5 @@
 {
-  "id": "96c40e5a-8592-4664-a770-2a2e6765054e",
+  "id": "3cd7fad4-c2d3-4a57-8320-4b32cf3ddcda",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2600,6 +2600,18 @@
         "evidence_delete_after": {
           "name": "evidence_delete_after",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legal_hold_at": {
+          "name": "legal_hold_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legal_hold_by": {
+          "name": "legal_hold_by",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         }

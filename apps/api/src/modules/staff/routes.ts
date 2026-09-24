@@ -353,6 +353,33 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
     return { status: outcome };
   });
 
+  /**
+   * Legal hold for unlawful material or a preservation request. Only senior
+   * moderators; every change is audited. See docs/UNLAWFUL_MATERIAL.md.
+   */
+  app.post('/staff/v1/reports/:id/legal-hold', senior, async (request) => {
+    const s = requireStaff(request);
+    const { id } = parse(z.object({ id: uuidSchema }), request.params);
+    const { hold, reason } = parse(
+      z.object({ hold: z.boolean(), reason: z.string().trim().min(3).max(200) }),
+      request.body,
+    );
+    const [row] = await db
+      .update(reports)
+      .set(
+        hold
+          ? { legalHoldAt: deps.clock(), legalHoldBy: s.staffId }
+          : { legalHoldAt: null, legalHoldBy: null },
+      )
+      .where(eq(reports.id, id))
+      .returning({ id: reports.id });
+    if (!row) throw errors.notFound();
+    await audit(db, s.staffId, hold ? 'legal_hold_set' : 'legal_hold_released', 'report', id, {
+      reason,
+    });
+    return { legalHold: hold };
+  });
+
   app.post('/staff/v1/sanctions', moderator, async (request, reply) => {
     const s = requireStaff(request);
     const input = parse(sanctionSchema, request.body);
