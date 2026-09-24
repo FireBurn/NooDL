@@ -54,6 +54,15 @@ CREATE TABLE "chosen_viewers" (
 	CONSTRAINT "chosen_viewers_owner_id_viewer_id_pk" PRIMARY KEY("owner_id","viewer_id")
 );
 --> statement-breakpoint
+CREATE TABLE "consent_records" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"purpose" text NOT NULL,
+	"granted" boolean NOT NULL,
+	"version" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "contact_preferences" (
 	"user_id" uuid PRIMARY KEY NOT NULL,
 	"first_contact" text DEFAULT 'matches_only' NOT NULL,
@@ -354,6 +363,7 @@ ALTER TABLE "chat_requests" ADD CONSTRAINT "chat_requests_recipient_id_users_id_
 ALTER TABLE "chat_requests" ADD CONSTRAINT "chat_requests_face_photo_id_media_id_fk" FOREIGN KEY ("face_photo_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chosen_viewers" ADD CONSTRAINT "chosen_viewers_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chosen_viewers" ADD CONSTRAINT "chosen_viewers_viewer_id_users_id_fk" FOREIGN KEY ("viewer_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "consent_records" ADD CONSTRAINT "consent_records_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "contact_preferences" ADD CONSTRAINT "contact_preferences_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "conversation_members" ADD CONSTRAINT "conversation_members_conversation_id_conversations_id_fk" FOREIGN KEY ("conversation_id") REFERENCES "public"."conversations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "conversation_members" ADD CONSTRAINT "conversation_members_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -388,6 +398,7 @@ CREATE INDEX "audit_log_target_idx" ON "audit_log" USING btree ("target_type","t
 CREATE INDEX "blocks_blocked_idx" ON "blocks" USING btree ("blocked_id");--> statement-breakpoint
 CREATE INDEX "chat_requests_recipient_idx" ON "chat_requests" USING btree ("recipient_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "chat_requests_one_pending" ON "chat_requests" USING btree ("sender_id","recipient_id") WHERE status = 'pending';--> statement-breakpoint
+CREATE INDEX "consent_records_user_idx" ON "consent_records" USING btree ("user_id","purpose");--> statement-breakpoint
 CREATE INDEX "conversation_members_user_idx" ON "conversation_members" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "conversations_pair_open" ON "conversations" USING btree ("user_a","user_b") WHERE closed_at is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "encounter_stages_key" ON "encounter_stages" USING btree ("conversation_id","stage");--> statement-breakpoint

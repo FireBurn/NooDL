@@ -631,6 +631,34 @@ export const healthReminders = pgTable('health_reminders', {
   updatedAt: tstz('updated_at').notNull().defaultNow(),
 });
 
+// Consent -------------------------------------------------------------------
+
+export const CONSENT_PURPOSES = [
+  'terms',
+  'location',
+  'intimate_images',
+  'health_reminders',
+  'notifications',
+] as const;
+export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
+
+/** Append-only record of consents given and withdrawn, for accountability. */
+export const consentRecords = pgTable(
+  'consent_records',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose').$type<ConsentPurpose>().notNull(),
+    granted: boolean('granted').notNull(),
+    /** Version of the wording the person agreed to, where there is one. */
+    version: text('version'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('consent_records_user_idx').on(t.userId, t.purpose)],
+);
+
 // Infrastructure ------------------------------------------------------------
 
 /** One push token per signed-in session; revoked with the session. */

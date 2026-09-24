@@ -28,6 +28,7 @@ import {
   openConversationBetween,
   viewerRelation,
 } from '../relations.js';
+import { recordConsent } from '../account/consents.js';
 import { shapeProfile } from './view.js';
 
 /** Minimum time between changes of a person's own location cell, to limit probing (decision D3). */
@@ -197,6 +198,15 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
       .where(eq(contactPreferences.userId, auth.userId))
       .returning();
     if (!row) throw errors.notFound();
+    if (update.images !== undefined)
+      await recordConsent(
+        db,
+        auth.userId,
+        'intimate_images',
+        update.images === 'including_intimate',
+      );
+    if (update.notifications !== undefined)
+      await recordConsent(db, auth.userId, 'notifications', update.notifications === 'generic');
     const { userId: _userId, ...rest } = row;
     return rest;
   });
@@ -223,6 +233,7 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
           target: locations.userId,
           set: { mode: 'hidden', cell: null, updatedAt: now },
         });
+      await recordConsent(db, auth.userId, 'location', false);
       return { mode: 'hidden', cell: null };
     }
     const cell = coarsenGeohash(update.geohash);
@@ -247,6 +258,7 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
           set: { mode: update.mode, cell, updatedAt: now },
         });
     }
+    await recordConsent(db, auth.userId, 'location', true);
     return { mode: update.mode, cell };
   });
 

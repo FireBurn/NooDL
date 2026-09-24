@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Database } from '../../db/client.js';
 import {
   chatRequests,
+  consentRecords,
   contactPreferences,
   conversationMembers,
   conversations,
@@ -209,6 +210,15 @@ export function accountLifecycleRoutes(app: FastifyInstance, deps: Deps): void {
         .from(sanctions)
         .where(eq(sanctions.subjectId, id))
         .orderBy(desc(sanctions.createdAt));
+      const consents = await db
+        .select({
+          purpose: consentRecords.purpose,
+          granted: consentRecords.granted,
+          version: consentRecords.version,
+          at: consentRecords.createdAt,
+        })
+        .from(consentRecords)
+        .where(eq(consentRecords.userId, id));
       const [reminder] = await db
         .select()
         .from(healthReminders)
@@ -258,6 +268,7 @@ export function accountLifecycleRoutes(app: FastifyInstance, deps: Deps): void {
         },
         reportsYouMade: madeReports,
         moderationNotices: notices,
+        consents,
         healthReminder: reminder
           ? {
               intervalDays: reminder.intervalDays,

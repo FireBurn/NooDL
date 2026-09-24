@@ -21,7 +21,7 @@ import { requireAuth } from '../../plugins/auth.js';
 import { ensureConversation } from '../messaging/conversations.js';
 import { assertProfileVisible } from '../profiles/routes.js';
 import { shapeProfile, type PublicProfile } from '../profiles/view.js';
-import { isBlockedEitherWay } from '../relations.js';
+import { isBlockedEitherWay, orderedPair } from '../relations.js';
 import { assertMayContact } from '../safety/restrictions.js';
 
 const CANDIDATE_POOL = 200;
@@ -265,14 +265,21 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       const now = deps.clock();
       await assertMayContact(db, auth.userId, now);
       if (!(await areMutuallyEligible(db, auth.userId, userId, now))) throw errors.notFound();
-      await db
-        .insert(likes)
-        .values({ fromUserId: auth.userId, toUserId: userId })
-        .onConflictDoNothing();
-      const [reciprocal] = await db
-        .select()
-        .from(likes)
-        .where(and(eq(likes.fromUserId, userId), eq(likes.toUserId, auth.userId)));
+      // Two people liking each other at the same moment must not both miss the other's like, so
+      // likes between the same pair are serialised with a transaction-scoped advisory lock.
+      const [first, second] = orderedPair(auth.userId, userId);
+      const reciprocal = await db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`like:${first}:${second}`}))`);
+        await tx
+          .insert(likes)
+          .values({ fromUserId: auth.userId, toUserId: userId })
+          .onConflictDoNothing();
+        const [row] = await tx
+          .select()
+          .from(likes)
+          .where(and(eq(likes.fromUserId, userId), eq(likes.toUserId, auth.userId)));
+        return row;
+      });
       if (!reciprocal || (await isBlockedEitherWay(db, auth.userId, userId)))
         return { matched: false };
       const conversationId = await ensureConversation(db, auth.userId, userId, 'match');

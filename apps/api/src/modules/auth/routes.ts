@@ -22,6 +22,7 @@ import {
 } from '../../db/schema.js';
 import type { Deps } from '../../deps.js';
 import { errors } from '../../lib/errors.js';
+import { recordConsent, TERMS_VERSION } from '../account/consents.js';
 import { assertSwitchedOn } from '../../lib/features.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from '../../lib/passwords.js';
 import { addMs, HOUR_MS, MINUTE_MS } from '../../lib/time.js';
@@ -172,6 +173,7 @@ export function authRoutes(app: FastifyInstance, deps: Deps): void {
       const created = inserted[0];
       if (created) {
         await db.insert(contactPreferences).values({ userId: created.id });
+        await recordConsent(db, created.id, 'terms', true, TERMS_VERSION);
         const token = await issueAccountToken(db, created.id, 'confirm_email', now);
         await mailer.send({
           to: body.email,

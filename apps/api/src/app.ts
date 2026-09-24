@@ -7,6 +7,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Deps } from './deps.js';
 import { AppError } from './lib/errors.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { consentRoutes } from './modules/account/consents.js';
 import { accountLifecycleRoutes } from './modules/account/lifecycle.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { devRoutes } from './modules/dev/routes.js';
@@ -138,6 +139,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   authRoutes(app, deps);
   accountRoutes(app, deps);
   accountLifecycleRoutes(app, deps);
+  consentRoutes(app, deps);
   profileRoutes(app, deps);
   discoveryRoutes(app, deps);
   blockRoutes(app, deps);

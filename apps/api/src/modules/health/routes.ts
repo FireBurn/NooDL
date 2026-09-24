@@ -15,6 +15,7 @@ import { errors } from '../../lib/errors.js';
 import { isoDate } from '../../lib/time.js';
 import { parse } from '../../lib/validate.js';
 import { requireAuth, type AuthContext } from '../../plugins/auth.js';
+import { recordConsent } from '../account/consents.js';
 
 const reminderSchema = z.object({
   enabled: z.boolean(),
@@ -71,6 +72,7 @@ export function healthRoutes(app: FastifyInstance, deps: Deps): void {
       .insert(healthReminders)
       .values({ userId: auth.userId, ...values })
       .onConflictDoUpdate({ target: healthReminders.userId, set: values });
+    await recordConsent(db, auth.userId, 'health_reminders', true);
     return { reminder: body };
   });
 
@@ -78,6 +80,7 @@ export function healthRoutes(app: FastifyInstance, deps: Deps): void {
   app.delete('/v1/health/reminder', async (request, reply) => {
     const auth = requireAuth(request);
     await db.delete(healthReminders).where(eq(healthReminders.userId, auth.userId));
+    await recordConsent(db, auth.userId, 'health_reminders', false);
     return reply.code(204).send();
   });
 }
