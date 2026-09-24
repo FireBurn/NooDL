@@ -26,6 +26,7 @@ import { DAY_MS } from '../../lib/time.js';
 import { parse } from '../../lib/validate.js';
 import { requireAuth, SESSION_COOKIE } from '../../plugins/auth.js';
 import { revokeAllSessions } from '../auth/routes.js';
+import { readDiary } from '../health/diary.js';
 import { bucketFor } from '../media/routes.js';
 
 /**
@@ -269,6 +270,7 @@ export function accountLifecycleRoutes(app: FastifyInstance, deps: Deps): void {
         reportsYouMade: madeReports,
         moderationNotices: notices,
         consents,
+        diary: await readDiary(db, deps.keys, id),
         healthReminder: reminder
           ? {
               intervalDays: reminder.intervalDays,

@@ -344,6 +344,14 @@ export class NoodlClient {
   withdrawCheck = (check: string) => this.request<void>('DELETE', `/v1/verification/${check}`);
 
   // Health
+  diary = () =>
+    this.request<{ entries: { id: string; occurredOn: string; note: string }[] }>(
+      'GET',
+      '/v1/diary',
+    );
+  addDiaryEntry = (occurredOn: string, note: string) =>
+    this.request<{ id: string }>('POST', '/v1/diary', { occurredOn, note });
+  deleteDiaryEntry = (id: string) => this.request<void>('DELETE', `/v1/diary/${id}`);
   healthServices = () => this.request<{ services: HealthService[] }>('GET', '/v1/health/services');
   reminder = () => this.request<{ reminder: Reminder | null }>('GET', '/v1/health/reminder');
   saveReminder = (reminder: Reminder) =>

@@ -109,5 +109,8 @@ describe('production configuration', () => {
     expect(() => loadConfig({ ...base, S3_BUCKET_EVIDENCE: undefined })).toThrow(/S3_BUCKET/);
     expect(() => loadConfig({ ...base, PUSH_PROVIDER: 'dev' })).toThrow(/PUSH_PROVIDER/);
     expect(() => loadConfig({ ...base, ALLOW_DEVELOPMENT_COUNTRIES: 'true' })).toThrow();
+    expect(() => loadConfig({ ...base, PREVIEW_FEATURES: 'encounter_diary' })).toThrow(
+      /PREVIEW_FEATURES/,
+    );
   });
 });

@@ -9,6 +9,8 @@ import { LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { api, errorMessage } from '@/lib/api';
+import { Diary } from '@/components/Diary';
+import { useMe } from '@/lib/session';
 import { reminderIcs } from '@/lib/calendar';
 import { Platform, Share } from 'react-native';
 
@@ -19,6 +21,7 @@ function addDays(days: number): string {
 }
 
 export default function Health() {
+  const me = useMe();
   const queryClient = useQueryClient();
   const services = useQuery({ queryKey: ['health-services'], queryFn: () => api.healthServices() });
   const reminder = useQuery({ queryKey: ['reminder'], queryFn: () => api.reminder() });
@@ -132,6 +135,7 @@ export default function Health() {
           <Text muted>We do not have checked services for your country yet.</Text>
         )}
       </Section>
+      {me.data?.features.encounter_diary ? <Diary /> : null}
     </Screen>
   );
 }

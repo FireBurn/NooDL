@@ -38,6 +38,7 @@ describe('country matrix', () => {
     for (const country of listCountries()) {
       for (const platform of ['ios', 'android', 'web'] as const) {
         expect(isFeatureEnabled(country.code, platform, 'exposure_notifications')).toBe(false);
+        expect(isFeatureEnabled(country.code, platform, 'encounter_diary')).toBe(false);
       }
     }
   });

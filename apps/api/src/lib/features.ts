@@ -27,7 +27,10 @@ export function featureEnabled(
   platform: ClientPlatform,
   feature: Feature,
 ): boolean {
-  return !switchedOff(config, feature) && isFeatureEnabled(country, platform, feature);
+  if (switchedOff(config, feature)) return false;
+  // Unreleased features can be previewed outside production only; loadConfig refuses them in production.
+  if (config.env !== 'production' && config.previewFeatures.includes(feature)) return true;
+  return isFeatureEnabled(country, platform, feature);
 }
 
 export function assertSwitchedOn(config: Config, name: KillSwitch): void {

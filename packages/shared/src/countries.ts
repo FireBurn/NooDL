@@ -18,6 +18,8 @@ export const FEATURES = [
   'nearby_discovery',
   'health_reminders',
   'exposure_notifications',
+  // Needs a separate risk review before release (AGENTS.md); enabled nowhere.
+  'encounter_diary',
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 

@@ -38,6 +38,8 @@ const envSchema = z.object({
   /** Push notifications: `dev` records locally, `expo` sends through Expo, `none` sends nothing. */
   PUSH_PROVIDER: z.enum(['dev', 'expo', 'none']).default('dev'),
   EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** Unreleased features switched on for development and tests only, for example `encounter_diary`. Refused in production. */
+  PREVIEW_FEATURES: z.string().default(''),
   /** Where rate-limit counters live: `memory` for one instance, `postgres` for several. */
   RATE_LIMIT_STORE: z.enum(['memory', 'postgres']).default('memory'),
   /** Bearer token for /metrics. Unset: the endpoint does not exist. */
@@ -66,6 +68,7 @@ export interface Config {
   webauthnRpId: string;
   metricsToken: string | undefined;
   rateLimitStore: 'memory' | 'postgres';
+  previewFeatures: string[];
   smtpUrl: string | undefined;
   mailFrom: string;
   s3: {
@@ -100,6 +103,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       !(e.S3_BUCKET_PROFILE && e.S3_BUCKET_MESSAGES && e.S3_BUCKET_EVIDENCE) &&
         'S3_BUCKET_PROFILE, S3_BUCKET_MESSAGES, S3_BUCKET_EVIDENCE',
     ].filter(Boolean);
+    if (e.PREVIEW_FEATURES.trim())
+      throw new Error('PREVIEW_FEATURES must not be set in production');
     if (e.PUSH_PROVIDER === 'dev')
       throw new Error('PUSH_PROVIDER must be expo or none in production');
     if (missing.length > 0)
@@ -135,6 +140,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webauthnRpId: e.WEBAUTHN_RP_ID,
     metricsToken: e.METRICS_TOKEN,
     rateLimitStore: e.RATE_LIMIT_STORE,
+    previewFeatures: e.PREVIEW_FEATURES.split(',')
+      .map((f) => f.trim())
+      .filter(Boolean),
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     s3:

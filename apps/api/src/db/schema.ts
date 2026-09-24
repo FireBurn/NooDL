@@ -706,6 +706,25 @@ export const healthReminders = pgTable('health_reminders', {
   updatedAt: tstz('updated_at').notNull().defaultNow(),
 });
 
+/**
+ * Private encounter diary: the person's own recollection, never shared or
+ * linked to another account. The note is encrypted with its own data key.
+ */
+export const diaryEntries = pgTable(
+  'diary_entries',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
+    noteCiphertext: text('note_ciphertext').notNull(),
+    wrappedKey: text('wrapped_key').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('diary_entries_user_idx').on(t.userId, t.occurredOn)],
+);
+
 // Consent -------------------------------------------------------------------
 
 export const CONSENT_PURPOSES = [
