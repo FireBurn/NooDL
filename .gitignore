@@ -39,3 +39,4 @@ apps/admin/screenshots/
 apps/mobile/dist-e2e/
 apps/mobile/test-results/
 apps/mobile/playwright-report/
+!deploy/production.env.example
