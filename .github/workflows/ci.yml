@@ -51,3 +51,18 @@ jobs:
       - run: npm test -w @noodl/api
         env:
           TEST_DATABASE_URL: postgres://noodl:noodl@localhost:5432/noodl
+
+  e2e:
+    # Web end-to-end journeys and automated accessibility checks against a seeded API.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/mobile
+      - run: npm run e2e -w @noodl/mobile
