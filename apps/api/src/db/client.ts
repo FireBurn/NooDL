@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -33,6 +34,8 @@ export function openDatabase(options: {
       close: () => pool.end(),
     };
   }
+  if (options.pgliteDir)
+    mkdirSync(dirname(resolve(options.pgliteDir)), { recursive: true, mode: 0o700 });
   const client = new PGlite(options.pgliteDir);
   const db = drizzlePglite(client, { schema });
   return {
