@@ -8,10 +8,20 @@ import { Button } from '@/components/Button';
 import { PersonCard } from '@/components/PersonCard';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { ApiError, api, errorMessage } from '@/lib/api';
+import { useMe } from '@/lib/session';
+import { Banner } from '@/components/Layout';
 import { useTheme } from '@/theme';
 
 export default function Discover() {
   const t = useTheme();
+  const me = useMe();
+  const soon = Date.now() + 30 * 24 * 3600 * 1000;
+  const lapsing = (me.data?.verification.checks ?? []).filter(
+    (c) =>
+      me.data?.verification.requiredForActivation.includes(c.check) &&
+      (c.state === 'expired' ||
+        (c.state === 'passed' && c.expiresAt !== null && new Date(c.expiresAt).getTime() < soon)),
+  );
   const [mode, setMode] = useState<'anywhere' | 'nearby'>('anywhere');
   const [interestInput, setInterestInput] = useState('');
   const [interest, setInterest] = useState('');
@@ -22,6 +32,12 @@ export default function Discover() {
 
   const header = (
     <View style={{ gap: t.space.sm, paddingBottom: t.space.sm }}>
+      {lapsing.length > 0 ? (
+        <Banner tone="warning" title="Time to renew a check">
+          One of your private checks has expired or expires soon. Renew it from You, then
+          Verification, to keep your badges.
+        </Banner>
+      ) : null}
       <ChipGroup
         label="Where to look"
         multiple={false}

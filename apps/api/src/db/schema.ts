@@ -169,6 +169,23 @@ export const verificationEvidence = pgTable('verification_evidence', {
   createdAt: createdAt(),
 });
 
+/**
+ * Requests to correct a date of birth. Never applied directly: a reviewer
+ * decides, and an approved change requires a fresh age check.
+ */
+export const dateOfBirthChanges = pgTable('date_of_birth_changes', {
+  id: id(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  requestedDateOfBirth: date('requested_date_of_birth', { mode: 'string' }).notNull(),
+  reason: text('reason').notNull(),
+  status: text('status').$type<'open' | 'approved' | 'refused'>().notNull().default('open'),
+  reviewerId: uuid('reviewer_id'),
+  createdAt: createdAt(),
+  decidedAt: tstz('decided_at'),
+});
+
 // Profiles ------------------------------------------------------------------
 
 export interface ProfileField<T> {

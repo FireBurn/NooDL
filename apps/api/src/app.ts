@@ -23,6 +23,7 @@ import { profileRoutes } from './modules/profiles/routes.js';
 import { blockRoutes } from './modules/safety/blocks.js';
 import { reportRoutes } from './modules/safety/reports.js';
 import { staffRoutes } from './modules/staff/routes.js';
+import { dateOfBirthRoutes } from './modules/verification/dob.js';
 import { verificationRoutes } from './modules/verification/routes.js';
 import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
 
@@ -153,6 +154,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   reportRoutes(app, deps);
   staffRoutes(app, deps);
   verificationRoutes(app, deps);
+  dateOfBirthRoutes(app, deps);
   devRoutes(app, deps);
 
   return app;

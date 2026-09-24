@@ -14,6 +14,8 @@ export default function Account() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
+  const [dob, setDob] = useState('');
+  const [dobReason, setDobReason] = useState('');
   const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -101,6 +103,39 @@ export default function Account() {
         description="Download everything NooDL holds about you, in a readable file."
       >
         <Button label="Download my data" kind="secondary" onPress={exportData} />
+      </Section>
+      <Section
+        title="Correct your date of birth"
+        description="Changes are checked by a person, and you will be asked to complete the age check again."
+      >
+        <Card>
+          <TextField
+            label="Correct date of birth"
+            hint="Year, month and day, for example 1994-05-31"
+            value={dob}
+            onChangeText={setDob}
+            maxLength={10}
+          />
+          <TextField
+            label="What happened?"
+            value={dobReason}
+            onChangeText={setDobReason}
+            maxLength={500}
+          />
+          <Button
+            label="Send for review"
+            kind="secondary"
+            disabled={!/^\d{4}-\d{2}-\d{2}$/.test(dob) || dobReason.trim().length < 5}
+            onPress={async () => {
+              try {
+                await api.requestDateOfBirthChange(dob, dobReason);
+                setMessage({ tone: 'success', text: 'Sent for review.' });
+              } catch (e) {
+                setMessage({ tone: 'danger', text: errorMessage(e) });
+              }
+            }}
+          />
+        </Card>
       </Section>
       <Section title="Delete account">
         <Card>

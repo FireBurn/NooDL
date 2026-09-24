@@ -172,6 +172,8 @@ export class NoodlClient {
     });
   exportData = () => this.request<Record<string, unknown>>('GET', '/v1/account/export');
   consents = () => this.request<ConsentState>('GET', '/v1/account/consents');
+  requestDateOfBirthChange = (dateOfBirth: string, reason: string) =>
+    this.request<{ status: string }>('POST', '/v1/account/date-of-birth', { dateOfBirth, reason });
   notices = () => this.request<{ notices: Notice[] }>('GET', '/v1/account/notices');
   appeal = (sanctionId: string, statement: string) =>
     this.request<{ id: string }>('POST', '/v1/appeals', { sanctionId, statement });
