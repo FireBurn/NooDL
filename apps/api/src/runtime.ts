@@ -5,6 +5,7 @@ import { systemClock } from './lib/time.js';
 import { NoClassifier } from './services/classifier.js';
 import { LocalKeyService } from './services/keys.js';
 import { DevOutboxMailer } from './services/mailer.js';
+import { LocalEventBus } from './services/events.js';
 import { DevPushProvider, PushNotifier } from './services/notifier.js';
 import { FileSystemStorage } from './services/storage.js';
 
@@ -23,6 +24,7 @@ export function runtimeDeps(config: Config, handle: DatabaseHandle): Deps {
     config,
     db: handle.db,
     mailer: new DevOutboxMailer(handle.db),
+    events: new LocalEventBus(),
     notifier: new PushNotifier(handle.db, new DevPushProvider(handle.db), (error) =>
       process.stderr.write(`push delivery failed: ${(error as Error).message}\n`),
     ),

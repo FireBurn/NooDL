@@ -12,6 +12,7 @@ import { devRoutes } from './modules/dev/routes.js';
 import { discoveryRoutes } from './modules/discovery/routes.js';
 import { encounterRoutes } from './modules/encounters/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { liveRoutes } from './modules/live/routes.js';
 import { notificationRoutes } from './modules/notifications/routes.js';
 import { mediaRoutes } from './modules/media/routes.js';
 import { chatRequestRoutes } from './modules/messaging/requests.js';
@@ -70,6 +71,8 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
     enableDraftSpec: true,
     skipOnError: false,
     allowList: () => options.rateLimit === false,
+    // Some transports (such as injected WebSocket upgrades) carry no remote address.
+    keyGenerator: (request) => request.ip ?? 'unknown',
     errorResponseBuilder: (_request, context) => ({
       statusCode: context.statusCode,
       error: {
@@ -132,6 +135,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   encounterRoutes(app, deps);
   healthRoutes(app, deps);
   notificationRoutes(app, deps);
+  await liveRoutes(app, deps);
   reportRoutes(app, deps);
   staffRoutes(app, deps);
   verificationRoutes(app, deps);

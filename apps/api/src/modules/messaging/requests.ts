@@ -129,6 +129,7 @@ export function chatRequestRoutes(app: FastifyInstance, deps: Deps): void {
         createdAt: now,
       })
       .returning({ id: chatRequests.id });
+    deps.events.publish(body.recipientId, { type: 'request' });
     await deps.notifier.notify(body.recipientId, 'request');
     return reply.code(201).send({ id: row?.id, status: 'pending' });
   });

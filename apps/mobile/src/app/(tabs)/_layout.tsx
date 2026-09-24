@@ -1,12 +1,14 @@
 import { Redirect, Tabs } from 'expo-router';
 import { Icon } from '@/components/Icon';
 import { LoadingState } from '@/components/States';
+import { useLiveUpdates } from '@/lib/live';
 import { useMe } from '@/lib/session';
 import { useTheme } from '@/theme';
 
 export default function TabsLayout() {
   const t = useTheme();
   const me = useMe();
+  useLiveUpdates(me.data?.status === 'active');
   if (me.isPending) return <LoadingState />;
   // Only active accounts reach the main app; the server enforces this too.
   if (me.data?.status !== 'active') return <Redirect href="/" />;

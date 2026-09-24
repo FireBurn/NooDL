@@ -4,6 +4,7 @@ import type { Clock } from './lib/time.js';
 import type { ImageClassifier } from './services/classifier.js';
 import type { KeyService } from './services/keys.js';
 import type { Mailer } from './services/mailer.js';
+import type { EventBus } from './services/events.js';
 import type { Notifier } from './services/notifier.js';
 import type { ObjectStorage } from './services/storage.js';
 
@@ -13,6 +14,7 @@ export interface Deps {
   db: Database;
   mailer: Mailer;
   notifier: Notifier;
+  events: EventBus;
   storage: ObjectStorage;
   keys: KeyService;
   classifier: ImageClassifier;

@@ -146,6 +146,7 @@ async function notifyUnlessMuted(
         eq(conversationMembers.userId, recipientId),
       ),
     );
+  deps.events.publish(recipientId, { type: 'message', conversationId });
   if (member && !member.muted) await deps.notifier.notify(recipientId, 'message');
 }
 
@@ -473,6 +474,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
             ),
           );
       });
+      deps.events.publish(m.otherId, { type: 'conversation', conversationId: id });
       return reply.code(204).send();
     },
   );
