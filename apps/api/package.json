@@ -16,11 +16,13 @@
     "worker": "tsx --env-file-if-exists=.env src/worker.ts"
   },
   "devDependencies": {
+    "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
     "@types/ws": "8.18.1",
     "drizzle-kit": "0.31.11"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1139.0",
     "@electric-sql/pglite": "0.5.8",
     "@fastify/cookie": "11.1.2",
     "@fastify/cors": "11.3.0",
@@ -31,7 +33,9 @@
     "@node-rs/argon2": "2.2.1",
     "@noodl/shared": "0.1.0",
     "drizzle-orm": "0.45.3",
+    "expo-server-sdk": "7.2.0",
     "fastify": "5.12.5",
+    "nodemailer": "10.0.10",
     "otpauth": "9.5.2",
     "pg": "8.23.0",
     "sharp": "0.35.4",

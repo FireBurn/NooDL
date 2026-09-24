@@ -1,3 +1,9 @@
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  type S3Client,
+} from '@aws-sdk/client-s3';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 
@@ -65,5 +71,45 @@ export class MemoryStorage implements ObjectStorage {
 
   async delete(bucket: Bucket, key: string): Promise<void> {
     this.objects.delete(`${bucket}/${key}`);
+  }
+}
+
+/**
+ * S3-compatible storage (AWS S3, Cloudflare R2, MinIO and others). Each
+ * logical bucket maps to a real bucket, so verification evidence can sit
+ * under separate credentials and policies.
+ */
+export class S3Storage implements ObjectStorage {
+  constructor(
+    private readonly client: S3Client,
+    private readonly bucketNames: Record<Bucket, string>,
+  ) {}
+
+  async put(bucket: Bucket, key: string, body: Buffer): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketNames[bucket],
+        Key: key,
+        Body: body,
+        ServerSideEncryption: 'AES256',
+      }),
+    );
+  }
+
+  async get(bucket: Bucket, key: string): Promise<Buffer | null> {
+    try {
+      const res = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucketNames[bucket], Key: key }),
+      );
+      if (!res.Body) return null;
+      return Buffer.from(await res.Body.transformToByteArray());
+    } catch (error) {
+      if ((error as { name?: string }).name === 'NoSuchKey') return null;
+      throw error;
+    }
+  }
+
+  async delete(bucket: Bucket, key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucketNames[bucket], Key: key }));
   }
 }

@@ -1,3 +1,4 @@
+import { Expo } from 'expo-server-sdk';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
 import { contactPreferences, devNotifications, pushTokens, sessions } from '../db/schema.js';
@@ -68,5 +69,33 @@ export class PushNotifier implements Notifier {
       // Delivery is best effort: a failed push is reported but never fails the action that caused it.
       this.reportFailure(error);
     }
+  }
+}
+
+/**
+ * Sends through Expo's push service, which forwards to FCM and APNs. Using it
+ * requires an Expo project with FCM and APNs credentials (Mike's accounts).
+ * Only the generic title and body are sent; no data payload.
+ */
+export class ExpoPushProvider implements PushProvider {
+  constructor(
+    private readonly expo: Pick<Expo, 'chunkPushNotifications' | 'sendPushNotificationsAsync'>,
+  ) {}
+
+  async send(
+    _userId: string,
+    tokens: string[],
+    message: { title: string; body: string },
+  ): Promise<void> {
+    const valid = tokens.filter((t) => Expo.isExpoPushToken(t));
+    const chunks = this.expo.chunkPushNotifications(
+      valid.map((to) => ({
+        to,
+        title: message.title,
+        body: message.body,
+        sound: 'default' as const,
+      })),
+    );
+    for (const chunk of chunks) await this.expo.sendPushNotificationsAsync(chunk);
   }
 }

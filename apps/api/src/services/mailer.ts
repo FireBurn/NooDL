@@ -1,3 +1,4 @@
+import { createTransport, type Transporter } from 'nodemailer';
 import type { Database } from '../db/client.js';
 import { devOutbox } from '../db/schema.js';
 
@@ -20,5 +21,30 @@ export class DevOutboxMailer implements Mailer {
     await this.db
       .insert(devOutbox)
       .values({ recipient: message.to, subject: message.subject, body: message.text });
+  }
+}
+
+/**
+ * Sends through any SMTP provider. The provider is Mike's decision; this
+ * adapter keeps the choice open. `from` must be an address the provider
+ * is authorised to send for.
+ */
+export class SmtpMailer implements Mailer {
+  private readonly transport: Transporter;
+
+  constructor(
+    smtpUrl: string | Transporter,
+    private readonly from: string,
+  ) {
+    this.transport = typeof smtpUrl === 'string' ? createTransport(smtpUrl) : smtpUrl;
+  }
+
+  async send(message: MailMessage): Promise<void> {
+    await this.transport.sendMail({
+      from: this.from,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+    });
   }
 }

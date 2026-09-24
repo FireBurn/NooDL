@@ -26,6 +26,18 @@ const envSchema = z.object({
   WEB_ORIGINS: z.string().default('http://localhost:8081,http://localhost:5173'),
   ALLOW_DEVELOPMENT_COUNTRIES: booleanString,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** SMTP connection URL for outgoing email, for example smtps://user:pass@smtp.example.com. Unset: development outbox. */
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default('NooDL <no-reply@noodl.fireburn.co.uk>'),
+  /** S3-compatible storage. Unset: local files under STORAGE_DIR. */
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_REGION: z.string().default('eu-west-2'),
+  S3_BUCKET_PROFILE: z.string().optional(),
+  S3_BUCKET_MESSAGES: z.string().optional(),
+  S3_BUCKET_EVIDENCE: z.string().optional(),
+  /** Push notifications: `dev` records locally, `expo` sends through Expo, `none` sends nothing. */
+  PUSH_PROVIDER: z.enum(['dev', 'expo', 'none']).default('dev'),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
   /** Comma-separated kill switches, for example `image_messages,chat_requests`. See lib/features.ts. */
   DISABLED_FEATURES: z.string().default(''),
 });
@@ -45,6 +57,15 @@ export interface Config {
   allowDevelopmentCountries: boolean;
   logLevel: string;
   disabledFeatures: string[];
+  smtpUrl: string | undefined;
+  mailFrom: string;
+  s3: {
+    endpoint: string | undefined;
+    region: string;
+    buckets: { profile: string; messages: string; evidence: string };
+  } | null;
+  pushProvider: 'dev' | 'expo' | 'none';
+  expoAccessToken: string | undefined;
   /** Session lifetime; sliding while in use. */
   sessionTtlMs: number;
 }
@@ -66,7 +87,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       !e.DATABASE_URL && 'DATABASE_URL',
       !e.KEY_ENCRYPTION_KEY && 'KEY_ENCRYPTION_KEY',
       !e.MEDIA_URL_SECRET && 'MEDIA_URL_SECRET',
+      !e.SMTP_URL && 'SMTP_URL',
+      !(e.S3_BUCKET_PROFILE && e.S3_BUCKET_MESSAGES && e.S3_BUCKET_EVIDENCE) &&
+        'S3_BUCKET_PROFILE, S3_BUCKET_MESSAGES, S3_BUCKET_EVIDENCE',
     ].filter(Boolean);
+    if (e.PUSH_PROVIDER === 'dev')
+      throw new Error('PUSH_PROVIDER must be expo or none in production');
     if (missing.length > 0)
       throw new Error(`Production configuration is missing: ${missing.join(', ')}`);
     if (e.ALLOW_DEVELOPMENT_COUNTRIES) {
@@ -97,5 +123,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     disabledFeatures: e.DISABLED_FEATURES.split(',')
       .map((f) => f.trim())
       .filter(Boolean),
+    smtpUrl: e.SMTP_URL,
+    mailFrom: e.MAIL_FROM,
+    s3:
+      e.S3_BUCKET_PROFILE && e.S3_BUCKET_MESSAGES && e.S3_BUCKET_EVIDENCE
+        ? {
+            endpoint: e.S3_ENDPOINT,
+            region: e.S3_REGION,
+            buckets: {
+              profile: e.S3_BUCKET_PROFILE,
+              messages: e.S3_BUCKET_MESSAGES,
+              evidence: e.S3_BUCKET_EVIDENCE,
+            },
+          }
+        : null,
+    pushProvider: e.PUSH_PROVIDER,
+    expoAccessToken: e.EXPO_ACCESS_TOKEN,
   };
 }

@@ -10,7 +10,8 @@ import { parse } from '../../lib/validate.js';
  * so the local app can show emails that would otherwise need a mail provider.
  */
 export function devRoutes(app: FastifyInstance, deps: Deps): void {
-  if (deps.config.env === 'production') return;
+  // Only when mail goes to the development outbox, and never in production.
+  if (deps.config.env === 'production' || deps.config.smtpUrl) return;
   app.get('/dev/outbox', { config: { access: 'none' } }, async (request) => {
     const { to } = parse(z.object({ to: z.string().max(254).optional() }), request.query);
     const query = deps.db.select().from(devOutbox).orderBy(desc(devOutbox.createdAt)).limit(20);
