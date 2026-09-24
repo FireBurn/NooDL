@@ -1,5 +1,5 @@
 {
-  "id": "612175e9-6d6f-4e58-a1ee-1732b2f632eb",
+  "id": "3a544970-7745-4a19-84b7-46bea889951e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2414,6 +2414,12 @@
         "totp_secret": {
           "name": "totp_secret",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "totp_last_step": {
+          "name": "totp_last_step",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

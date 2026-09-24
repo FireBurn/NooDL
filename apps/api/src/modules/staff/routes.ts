@@ -160,13 +160,21 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
         throw fail();
       }
       if (!(await verifyPassword(member.passwordHash, body.password))) throw fail();
-      if (
-        !member.totpSecret ||
-        !(await verifyStaffTotp(deps.keys, member.totpSecret, body.code, member.email, now))
-      ) {
+      const step = member.totpSecret
+        ? await verifyStaffTotp(
+            deps.keys,
+            member.totpSecret,
+            body.code,
+            member.email,
+            now,
+            member.totpLastStep,
+          )
+        : null;
+      if (step === null) {
         await audit(db, member.id, 'login_failed_second_factor', 'staff', member.id);
         throw fail();
       }
+      await db.update(staff).set({ totpLastStep: step }).where(eq(staff.id, member.id));
       const token = randomToken();
       await db.insert(staffSessions).values({
         staffId: member.id,
@@ -207,6 +215,23 @@ export function staffRoutes(app: FastifyInstance, deps: Deps): void {
       return reply.code(204).send();
     },
   );
+
+  const anyStaff = staffGuard(deps, [
+    'moderator',
+    'senior_moderator',
+    'verification_reviewer',
+    'administrator',
+    'auditor',
+  ]);
+
+  app.get('/staff/v1/me', { preHandler: anyStaff, config: { access: 'none' } }, async (request) => {
+    const s = requireStaff(request);
+    const [member] = await db
+      .select({ displayName: staff.displayName })
+      .from(staff)
+      .where(eq(staff.id, s.staffId));
+    return { roles: s.roles, displayName: member?.displayName ?? '' };
+  });
 
   app.get('/staff/v1/reports', moderator, async (request) => {
     const s = requireStaff(request);

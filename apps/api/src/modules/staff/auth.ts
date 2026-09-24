@@ -54,17 +54,27 @@ export function totpFor(secret: string, label: string): OTPAuth.TOTP {
   });
 }
 
+const TOTP_PERIOD_S = 30;
+
+/** Returns the time step the code belongs to, or null if it is wrong or already used. */
 export async function verifyStaffTotp(
   keys: KeyService,
   sealed: string,
   code: string,
   email: string,
   now: Date,
-) {
+  lastStep: number | null,
+): Promise<number | null> {
   const secret = await openTotpSecret(keys, sealed);
-  return (
-    totpFor(secret, email).validate({ token: code, timestamp: now.getTime(), window: 1 }) !== null
-  );
+  const delta = totpFor(secret, email).validate({
+    token: code,
+    timestamp: now.getTime(),
+    window: 1,
+  });
+  if (delta === null) return null;
+  const step = Math.floor(now.getTime() / 1000 / TOTP_PERIOD_S) + delta;
+  if (lastStep !== null && step <= lastStep) return null;
+  return step;
 }
 
 /** Records a staff read or action. `detail` must never contain message text, evidence or personal data. */

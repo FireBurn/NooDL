@@ -527,6 +527,8 @@ export const staff = pgTable(
     passwordHash: text('password_hash').notNull(),
     /** TOTP secret wrapped by the key-encryption key. */
     totpSecret: text('totp_secret'),
+    /** Last accepted TOTP time step; codes from this step or earlier are refused, so a code cannot be replayed. */
+    totpLastStep: integer('totp_last_step'),
     roles: text('roles').array().$type<StaffRole[]>().notNull(),
     createdAt: createdAt(),
     disabledAt: tstz('disabled_at'),

@@ -114,6 +114,40 @@ describe('staff access', () => {
     expect((await admin.request('GET', '/staff/v1/reports')).statusCode).toBe(403);
   });
 
+  it('reports the signed-in staff member’s roles', async () => {
+    const mod = await staffMember(h, ['moderator', 'auditor']);
+    expect((await mod.request('GET', '/staff/v1/me')).json().roles).toEqual([
+      'moderator',
+      'auditor',
+    ]);
+  });
+
+  it('refuses a second-factor code that has already been used', async () => {
+    const { staff: staffTable } = await import('../../db/schema.js');
+    const OTPAuth = await import('otpauth');
+    const { hashPassword } = await import('../../lib/passwords.js');
+    const { sealTotpSecret, totpFor } = await import('./auth.js');
+    const secret = new OTPAuth.Secret({ size: 20 }).base32;
+    await h.deps.db.insert(staffTable).values({
+      email: 'replay@noodl.test',
+      displayName: 'Replay',
+      passwordHash: await hashPassword('replay test passphrase'),
+      totpSecret: await sealTotpSecret(h.deps.keys, secret),
+      roles: ['moderator'],
+    });
+    const code = totpFor(secret, 'replay@noodl.test').generate({
+      timestamp: h.now.value.getTime(),
+    });
+    const login = () =>
+      h.app.inject({
+        method: 'POST',
+        url: '/staff/v1/login',
+        payload: { email: 'replay@noodl.test', password: 'replay test passphrase', code },
+      });
+    expect((await login()).statusCode).toBe(200);
+    expect((await login()).statusCode).toBe(400);
+  });
+
   it('requires the second factor', async () => {
     const res = await h.app.inject({
       method: 'POST',

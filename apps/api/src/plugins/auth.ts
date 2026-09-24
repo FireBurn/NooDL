@@ -111,6 +111,8 @@ async function resolveAuth(deps: Deps, request: FastifyRequest): Promise<AuthCon
 export function registerAuth(app: FastifyInstance, deps: Deps): void {
   app.decorateRequest('auth', null);
   app.addHook('preHandler', async (request: FastifyRequest) => {
+    // Unknown routes fall through to the 404 handler rather than asking for sign-in.
+    if (!request.routeOptions.url) return;
     const access: AccessLevel = request.routeOptions.config.access ?? 'active';
     request.auth = await resolveAuth(deps, request);
     if (access === 'none') return;

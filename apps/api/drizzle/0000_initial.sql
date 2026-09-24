@@ -267,6 +267,7 @@ CREATE TABLE "staff" (
 	"display_name" text NOT NULL,
 	"password_hash" text NOT NULL,
 	"totp_secret" text,
+	"totp_last_step" integer,
 	"roles" text[] NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"disabled_at" timestamp with time zone
