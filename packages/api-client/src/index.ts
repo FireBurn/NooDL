@@ -156,6 +156,8 @@ export class NoodlClient {
     this.request<{ status: 'sent' }>('POST', '/v1/auth/resend-confirmation');
   requestPasswordReset = (email: string) =>
     this.request<{ status: string }>('POST', '/v1/auth/password-reset', { email });
+  requestRecovery = (email: string, newEmail: string, details: string) =>
+    this.request<{ status: string }>('POST', '/v1/auth/recovery', { email, newEmail, details });
   resetPassword = (token: string, password: string) =>
     this.request<{ status: string }>('POST', '/v1/auth/password-reset/confirm', {
       token,

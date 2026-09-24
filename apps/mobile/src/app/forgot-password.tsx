@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { Banner, Screen } from '@/components/Layout';
@@ -47,6 +47,9 @@ export default function ForgotPassword() {
             loading={state === 'busy'}
             disabled={!email}
           />
+          <Link href="/recover-account" style={{ alignSelf: 'center', padding: 12 }}>
+            <Text variant="bodyBold">I cannot use that email address any more</Text>
+          </Link>
         </>
       )}
     </Screen>

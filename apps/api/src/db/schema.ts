@@ -94,6 +94,22 @@ export const accountTokens = pgTable(
   (t) => [uniqueIndex('account_tokens_hash_key').on(t.tokenHash)],
 );
 
+/**
+ * Requests to recover an account whose email address is no longer
+ * reachable. Reviewed by a person; never automatic.
+ */
+export const recoveryRequests = pgTable('recovery_requests', {
+  id: id(),
+  /** Null when no account matched; kept so the response never reveals which. */
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  newEmail: text('new_email').notNull(),
+  details: text('details').notNull(),
+  status: text('status').$type<'open' | 'approved' | 'refused'>().notNull().default('open'),
+  reviewerId: uuid('reviewer_id'),
+  createdAt: createdAt(),
+  decidedAt: tstz('decided_at'),
+});
+
 /** WebAuthn passkeys. Only public keys are stored. */
 export const passkeys = pgTable(
   'passkeys',

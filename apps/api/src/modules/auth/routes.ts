@@ -33,7 +33,7 @@ import { readPlatform, requireAuth, SESSION_COOKIE, setSessionCookie } from '../
 const EMAIL_TOKEN_TTL_MS = 24 * HOUR_MS;
 const RESET_TOKEN_TTL_MS = 30 * MINUTE_MS;
 
-async function issueAccountToken(
+export async function issueAccountToken(
   db: Database,
   userId: string,
   purpose: 'confirm_email' | 'reset_password',
