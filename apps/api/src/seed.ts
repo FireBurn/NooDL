@@ -3,12 +3,15 @@
  * production. Every account uses the password below and an example.test email.
  */
 import { encodeGeohash, type Intent } from '@noodl/shared';
+import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import * as OTPAuth from 'otpauth';
 import { loadConfig } from './config.js';
 import { openDatabase } from './db/client.js';
 import {
   contactPreferences,
+  conversations,
+  messages,
   locations,
   media,
   profiles,
@@ -263,7 +266,39 @@ for (const [i, p] of PEOPLE.entries()) {
   });
 }
 
-if (ids[0] && ids[3]) await ensureConversation(db, ids[0], ids[3], 'match');
+if (ids[0] && ids[3]) {
+  // A short fictitious conversation, including an image that was held back because it could not be checked.
+  const conversationId = await ensureConversation(db, ids[0], ids[3], 'match');
+  const [robin, jo] = [ids[0], ids[3]];
+  const script: [string, string][] = [
+    [jo, 'Hi Robin! I saw you like board games. Have you played Wingspan?'],
+    [robin, 'Yes, it is one of my favourites. Are you looking for a games group?'],
+    [jo, 'I am. There is a café near me that runs a Thursday night.'],
+  ];
+  for (const [i, [sender, body]] of script.entries()) {
+    await db
+      .insert(messages)
+      .values({
+        conversationId,
+        senderId: sender,
+        kind: 'text',
+        body,
+        createdAt: new Date(now.getTime() - (10 - i) * 60_000),
+      });
+  }
+  await db.insert(messages).values({
+    conversationId,
+    senderId: jo,
+    kind: 'image',
+    delivery: 'held',
+    heldReason: 'not_checked',
+    createdAt: new Date(now.getTime() - 5 * 60_000),
+  });
+  await db
+    .update(conversations)
+    .set({ lastMessageAt: now })
+    .where(eq(conversations.id, conversationId));
+}
 
 const secret = new OTPAuth.Secret({ size: 20 }).base32;
 const staffEmail = 'moderator@noodl.test';
