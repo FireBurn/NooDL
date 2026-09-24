@@ -50,3 +50,7 @@ export function fieldErrors(error: unknown): Record<string, string> {
 }
 
 export { ApiError };
+
+export function isOffline(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'network';
+}

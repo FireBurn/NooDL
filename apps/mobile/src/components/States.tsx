@@ -2,7 +2,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '@/theme';
 import { EmptyBowl } from './Brand';
 import { Button } from './Button';
-import { Icon } from './Icon';
+import { Illustration } from './Illustration';
 import { Text } from './Text';
 
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
@@ -51,16 +51,24 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({
+  message,
+  onRetry,
+  offline,
+}: {
+  message: string;
+  onRetry?: () => void;
+  offline?: boolean;
+}) {
   const t = useTheme();
   return (
     <View
       accessibilityLiveRegion="polite"
       style={{ alignItems: 'center', gap: t.space.md, padding: t.space.xl }}
     >
-      <Icon name="alert" size={40} colour={t.colours.danger} />
+      <Illustration name={offline ? 'offline' : 'error'} width={220} />
       <Text variant="heading" align="center">
-        That did not work
+        {offline ? 'You seem to be offline' : 'That did not work'}
       </Text>
       <Text muted align="center">
         {message}

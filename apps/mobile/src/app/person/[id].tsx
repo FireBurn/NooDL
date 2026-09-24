@@ -16,7 +16,7 @@ import { BadgeRow } from '@/components/PersonCard';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isOffline } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { pickImage } from '@/lib/pick';
 import { RemoteImage } from '@/lib/media';
@@ -99,7 +99,7 @@ export default function Person() {
   if (person.isError)
     return (
       <Screen>
-        <ErrorState message={errorMessage(person.error)} />
+        <ErrorState offline={isOffline(person.error)} message={errorMessage(person.error)} />
       </Screen>
     );
   const p = person.data;

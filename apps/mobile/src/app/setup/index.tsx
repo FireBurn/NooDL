@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Banner, Card, Screen } from '@/components/Layout';
 import { ErrorState, LoadingState } from '@/components/States';
+import { Illustration } from '@/components/Illustration';
 import { Text } from '@/components/Text';
 import { api, errorMessage } from '@/lib/api';
 import { useMe, useSignOut } from '@/lib/session';
@@ -85,6 +86,7 @@ export default function Setup() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Set up NooDL' }} />
+      <Illustration name="verification" width={220} />
       <Text variant="title">Nearly there</Text>
       <Text muted>
         NooDL is for adults only, so everyone completes two private checks before their account

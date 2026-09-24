@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (path) => readFileSync(join(root, path), 'utf8');
 const out = join(root, 'brand/export');
+// Illustrations are authored in src/illustrations.ts (shared with the apps); write them out as SVG files first.
+const { ILLUSTRATIONS } = await import('../dist/index.js');
+for (const [name, xml] of Object.entries(ILLUSTRATIONS))
+  writeFileSync(join(root, `illustrations/src/${name}.svg`), xml);
 mkdirSync(out, { recursive: true });
 mkdirSync(join(root, 'brand/generated'), { recursive: true });
 
@@ -86,6 +90,10 @@ const icons = [
   ['brand/src/wordmark-light.svg', 'wordmark-light-1200.png', 1200],
   ['brand/src/wordmark-dark.svg', 'wordmark-dark-1200.png', 1200],
   ['illustrations/src/pebble-people.svg', 'pebble-people-1120.png', 1120],
+  ['illustrations/src/verification.svg', 'verification-960.png', 960],
+  ['illustrations/src/error.svg', 'error-960.png', 960],
+  ['illustrations/src/offline.svg', 'offline-960.png', 960],
+  ['illustrations/src/intents.svg', 'intents-960.png', 960],
 ];
 for (const [from, to, size] of icons) {
   execFileSync('rsvg-convert', ['-w', String(size), join(root, from), '-o', join(out, to)]);

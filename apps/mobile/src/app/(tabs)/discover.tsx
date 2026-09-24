@@ -7,7 +7,7 @@ import { TextField } from '@/components/TextField';
 import { Button } from '@/components/Button';
 import { PersonCard } from '@/components/PersonCard';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
-import { ApiError, api, errorMessage } from '@/lib/api';
+import { ApiError, api, errorMessage, isOffline } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import { Banner } from '@/components/Layout';
 import { useTheme } from '@/theme';
@@ -91,7 +91,11 @@ export default function Discover() {
             action={{ label: 'Create profile', onPress: () => router.push('/settings/profile') }}
           />
         ) : (
-          <ErrorState message={errorMessage(people.error)} onRetry={() => people.refetch()} />
+          <ErrorState
+            offline={isOffline(people.error)}
+            message={errorMessage(people.error)}
+            onRetry={() => people.refetch()}
+          />
         )}
       </View>
     );

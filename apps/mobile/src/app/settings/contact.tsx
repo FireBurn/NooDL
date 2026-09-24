@@ -5,7 +5,7 @@ import { RadioList } from '@/components/Choice';
 import { Banner, Card, Screen, Section, ToggleRow } from '@/components/Layout';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isOffline } from '@/lib/api';
 import { disablePushOnThisDevice, enablePushOnThisDevice } from '@/lib/push';
 import { Button } from '@/components/Button';
 import { useState } from 'react';
@@ -22,7 +22,13 @@ export default function Contact() {
   });
   if (prefs.isPending) return <LoadingState />;
   if (prefs.isError)
-    return <ErrorState message={errorMessage(prefs.error)} onRetry={() => prefs.refetch()} />;
+    return (
+      <ErrorState
+        offline={isOffline(prefs.error)}
+        message={errorMessage(prefs.error)}
+        onRetry={() => prefs.refetch()}
+      />
+    );
   const p = prefs.data;
   const intimateAvailable = Boolean(me.data?.features.intimate_media);
   return (

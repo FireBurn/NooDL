@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Banner, Card, ToggleRow } from '@/components/Layout';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isOffline } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { RemoteImage } from '@/lib/media';
 import { pickImage } from '@/lib/pick';
@@ -227,7 +227,13 @@ export default function Chat() {
 
   if (messages.isPending) return <LoadingState label="Loading messages" />;
   if (messages.isError)
-    return <ErrorState message={errorMessage(messages.error)} onRetry={() => messages.refetch()} />;
+    return (
+      <ErrorState
+        offline={isOffline(messages.error)}
+        message={errorMessage(messages.error)}
+        onRetry={() => messages.refetch()}
+      />
+    );
   const recentIds = messages.data.messages
     .filter((m) => !m.mine)
     .slice(-20)

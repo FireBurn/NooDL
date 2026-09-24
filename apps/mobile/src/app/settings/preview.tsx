@@ -8,7 +8,7 @@ import { Card, Screen } from '@/components/Layout';
 import { BadgeRow } from '@/components/PersonCard';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isOffline } from '@/lib/api';
 import { RemoteImage } from '@/lib/media';
 import { useTheme } from '@/theme';
 
@@ -37,7 +37,9 @@ export default function Preview() {
         onChange={(next) => setAs(next[0] ?? 'everyone')}
       />
       {preview.isPending ? <LoadingState /> : null}
-      {preview.isError ? <ErrorState message={errorMessage(preview.error)} /> : null}
+      {preview.isError ? (
+        <ErrorState offline={isOffline(preview.error)} message={errorMessage(preview.error)} />
+      ) : null}
       {p ? (
         <>
           <ScrollView horizontal contentContainerStyle={{ gap: t.space.sm }}>

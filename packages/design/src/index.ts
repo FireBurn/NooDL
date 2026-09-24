@@ -1,3 +1,4 @@
+export * from './illustrations.js';
 /**
  * NooDL design tokens. Every text and background pairing used by components
  * meets WCAG 2.2 AA (4.5:1 for body text); ratios are noted where they matter.

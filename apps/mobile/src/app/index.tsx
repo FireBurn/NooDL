@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Screen } from '@/components/Layout';
-import { errorMessage } from '@/lib/api';
+import { errorMessage, isOffline } from '@/lib/api';
 import { useMe } from '@/lib/session';
 
 /** Sends people to the right place for their account state. The server enforces the same states. */
@@ -11,7 +11,11 @@ export default function Gate() {
   if (me.isError)
     return (
       <Screen>
-        <ErrorState message={errorMessage(me.error)} onRetry={() => me.refetch()} />
+        <ErrorState
+          offline={isOffline(me.error)}
+          message={errorMessage(me.error)}
+          onRetry={() => me.refetch()}
+        />
       </Screen>
     );
   const account = me.data;
