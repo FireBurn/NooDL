@@ -18,3 +18,17 @@ apps/mobile/ios/
 # Project documentation lives in ~/NooDL, outside the repository.
 *.md
 !README.md
+
+# Generated artwork is rebuilt from brand/src; exported PNGs are committed.
+packages/design/brand/generated/
+
+# Local development data and editors
+*.pem
+*.key
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+npm-debug.log*
+.eslintcache
+.turbo/

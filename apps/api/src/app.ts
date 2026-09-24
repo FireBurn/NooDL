@@ -81,11 +81,9 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
         .send({ error: { code: 'bad_request', message: 'That request could not be understood.' } });
     }
     request.log.error({ err: error }, 'unhandled error');
-    return reply
-      .code(500)
-      .send({
-        error: { code: 'internal', message: 'Something went wrong on our side. Please try again.' },
-      });
+    return reply.code(500).send({
+      error: { code: 'internal', message: 'Something went wrong on our side. Please try again.' },
+    });
   });
 
   app.setNotFoundHandler((_request, reply) =>
