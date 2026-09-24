@@ -6,7 +6,7 @@ import { Card, Section } from '@/components/Layout';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { Pebble } from '@/components/Brand';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isOffline } from '@/lib/api';
 import { RemoteImage } from '@/lib/media';
 import { useTheme } from '@/theme';
 
@@ -39,6 +39,7 @@ export default function Chats() {
   if (conversations.isError)
     return (
       <ErrorState
+        offline={isOffline(conversations.error)}
         message={errorMessage(conversations.error)}
         onRetry={() => conversations.refetch()}
       />

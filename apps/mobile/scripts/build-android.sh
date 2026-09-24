@@ -19,5 +19,9 @@ unset _JAVA_OPTIONS
 
 npx expo prebuild --platform android --no-install
 cd android
-./gradlew assembleDebug -PreactNativeArchitectures="${ARCHS:-arm64-v8a,x86_64}"
-echo "APK: $(pwd)/app/build/outputs/apk/debug/app-debug.apk"
+# VARIANT=release bundles the JavaScript so the APK runs without a development server.
+# It is signed with the debug key until a release keystore is set up (Mike's Play Console account).
+VARIANT="${VARIANT:-debug}"
+TASK="assemble$(tr '[:lower:]' '[:upper:]' <<<"${VARIANT:0:1}")${VARIANT:1}"
+./gradlew "$TASK" -PreactNativeArchitectures="${ARCHS:-arm64-v8a,x86_64}"
+echo "APK: $(pwd)/app/build/outputs/apk/${VARIANT}/app-${VARIANT}.apk"

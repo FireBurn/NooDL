@@ -8,7 +8,7 @@ import { Banner, Card, Screen } from '@/components/Layout';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Illustration } from '@/components/Illustration';
 import { Text } from '@/components/Text';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isOffline } from '@/lib/api';
 import { useMe, useSignOut } from '@/lib/session';
 import { useTheme } from '@/theme';
 
@@ -72,6 +72,7 @@ export default function Setup() {
   if (verification.isError)
     return (
       <ErrorState
+        offline={isOffline(verification.error)}
         message={errorMessage(verification.error)}
         onRetry={() => verification.refetch()}
       />

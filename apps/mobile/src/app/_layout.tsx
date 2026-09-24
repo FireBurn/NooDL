@@ -13,7 +13,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ApiError } from '@/lib/api';
+import { ApiError, isOffline } from '@/lib/api';
 import { ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -48,11 +48,23 @@ export default function RootLayout() {
     () =>
       new QueryClient({
         defaultOptions: {
+          mutations: { networkMode: 'always' },
           queries: {
-            // Do not hammer the API on slow networks; never retry client errors.
-            retry: (count, error) =>
-              !(error instanceof ApiError && error.status >= 400 && error.status < 500) &&
-              count < 2,
+            // Try even when the device reports being offline, so screens show the offline state instead of waiting forever.
+            networkMode: 'always',
+            // Never retry client errors. When the device knows it is offline, fail at once so the
+            // offline screen (with its own Try again) appears; otherwise retry a couple of times.
+            retry: (count, error) => {
+              if (error instanceof ApiError && error.status >= 400 && error.status < 500)
+                return false;
+              if (
+                isOffline(error) &&
+                typeof navigator !== 'undefined' &&
+                navigator.onLine === false
+              )
+                return false;
+              return count < 2;
+            },
           },
         },
       }),

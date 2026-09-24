@@ -12,9 +12,13 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
   const path = join(dir, file);
   const gz = gzipSync(readFileSync(path)).length;
   total += gz;
-  process.stdout.write(`${file}: ${(statSync(path).size / 1024).toFixed(0)} KB, ${(gz / 1024).toFixed(0)} KB gzipped\n`);
+  process.stdout.write(
+    `${file}: ${(statSync(path).size / 1024).toFixed(0)} KB, ${(gz / 1024).toFixed(0)} KB gzipped\n`,
+  );
 }
-process.stdout.write(`Total gzipped JavaScript: ${(total / 1024).toFixed(0)} KB (budget ${BUDGET_GZIP_BYTES / 1024} KB)\n`);
+process.stdout.write(
+  `Total gzipped JavaScript: ${(total / 1024).toFixed(0)} KB (budget ${BUDGET_GZIP_BYTES / 1024} KB)\n`,
+);
 if (total > BUDGET_GZIP_BYTES) {
   process.stderr.write('Over the JavaScript budget.\n');
   process.exit(1);
