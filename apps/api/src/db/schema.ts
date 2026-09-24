@@ -765,6 +765,13 @@ export const devNotifications = pgTable('dev_notifications', {
   createdAt: createdAt(),
 });
 
+/** Shared rate-limit counters, so limits hold across several API instances. Keys hold no personal data beyond an IP-derived key. */
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull(),
+  resetAt: tstz('reset_at').notNull(),
+});
+
 export const jobs = pgTable(
   'jobs',
   {

@@ -1,6 +1,7 @@
 import type { Deps } from '../deps.js';
 import { eraseClosedAccounts } from '../modules/account/lifecycle.js';
 import { deleteExpiredEvidence } from '../modules/verification/service.js';
+import { deleteExpiredRateLimits } from '../plugins/rateLimitStore.js';
 import { sendDueReminders } from './reminders.js';
 import {
   deleteClosedConversationContent,
@@ -21,6 +22,7 @@ export const PERIODIC_JOBS: { name: string; run: (deps: Deps) => Promise<number>
   { name: 'delete_expired_report_evidence', run: deleteExpiredReportEvidence },
   { name: 'delete_expired_sessions', run: deleteExpiredSessions },
   { name: 'send_due_reminders', run: sendDueReminders },
+  { name: 'delete_expired_rate_limits', run: (deps) => deleteExpiredRateLimits(deps.db) },
   { name: 'delete_closed_conversation_content', run: deleteClosedConversationContent },
   { name: 'delete_unused_media', run: deleteUnusedMedia },
 ];

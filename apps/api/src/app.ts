@@ -30,6 +30,7 @@ import { dateOfBirthRoutes } from './modules/verification/dob.js';
 import { verificationRoutes } from './modules/verification/routes.js';
 import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
 import { registerMetrics } from './plugins/metrics.js';
+import { postgresRateLimitStore } from './plugins/rateLimitStore.js';
 
 export interface BuildOptions {
   /** Disable request logging (tests). */
@@ -78,6 +79,9 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
     enableDraftSpec: true,
     skipOnError: false,
     allowList: () => options.rateLimit === false,
+    ...(deps.config.rateLimitStore === 'postgres'
+      ? { store: postgresRateLimitStore(deps.db) as never }
+      : {}),
     // Some transports (such as injected WebSocket upgrades) carry no remote address.
     keyGenerator: (request) => request.ip ?? 'unknown',
     errorResponseBuilder: (_request, context) => ({

@@ -38,6 +38,8 @@ const envSchema = z.object({
   /** Push notifications: `dev` records locally, `expo` sends through Expo, `none` sends nothing. */
   PUSH_PROVIDER: z.enum(['dev', 'expo', 'none']).default('dev'),
   EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** Where rate-limit counters live: `memory` for one instance, `postgres` for several. */
+  RATE_LIMIT_STORE: z.enum(['memory', 'postgres']).default('memory'),
   /** Bearer token for /metrics. Unset: the endpoint does not exist. */
   METRICS_TOKEN: z.string().min(24).optional(),
   /** WebAuthn relying party ID: the registrable domain of the web app, for example noodl.fireburn.co.uk. */
@@ -63,6 +65,7 @@ export interface Config {
   disabledFeatures: string[];
   webauthnRpId: string;
   metricsToken: string | undefined;
+  rateLimitStore: 'memory' | 'postgres';
   smtpUrl: string | undefined;
   mailFrom: string;
   s3: {
@@ -131,6 +134,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter(Boolean),
     webauthnRpId: e.WEBAUTHN_RP_ID,
     metricsToken: e.METRICS_TOKEN,
+    rateLimitStore: e.RATE_LIMIT_STORE,
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     s3:
