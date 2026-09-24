@@ -29,13 +29,11 @@ export function dateOfBirthRoutes(app: FastifyInstance, deps: Deps): void {
         );
       if (open.length > 0)
         throw errors.conflict('change_pending', 'You already have a change waiting for review.');
-      await db
-        .insert(dateOfBirthChanges)
-        .values({
-          userId: auth.userId,
-          requestedDateOfBirth: body.dateOfBirth,
-          reason: body.reason,
-        });
+      await db.insert(dateOfBirthChanges).values({
+        userId: auth.userId,
+        requestedDateOfBirth: body.dateOfBirth,
+        reason: body.reason,
+      });
       return reply.code(202).send({ status: 'pending_review' });
     },
   );

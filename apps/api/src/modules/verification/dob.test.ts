@@ -30,15 +30,13 @@ async function pendingFor(userId: string) {
 describe('date of birth changes', () => {
   it('are reviewed, not applied directly, and an approval requires a new age check', async () => {
     const a = await member(h);
-    await h.deps.db
-      .insert(verificationChecks)
-      .values({
-        userId: a.userId,
-        check: 'age',
-        state: 'passed',
-        decidedAt: h.now.value,
-        expiresAt: new Date('2030-01-01'),
-      });
+    await h.deps.db.insert(verificationChecks).values({
+      userId: a.userId,
+      check: 'age',
+      state: 'passed',
+      decidedAt: h.now.value,
+      expiresAt: new Date('2030-01-01'),
+    });
     expect(
       (
         await a.request('POST', '/v1/account/date-of-birth', {

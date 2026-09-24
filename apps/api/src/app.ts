@@ -22,6 +22,7 @@ import { conversationRoutes } from './modules/messaging/routes.js';
 import { profileRoutes } from './modules/profiles/routes.js';
 import { blockRoutes } from './modules/safety/blocks.js';
 import { reportRoutes } from './modules/safety/reports.js';
+import { staffAdminRoutes } from './modules/staff/admin.js';
 import { staffRoutes } from './modules/staff/routes.js';
 import { dateOfBirthRoutes } from './modules/verification/dob.js';
 import { verificationRoutes } from './modules/verification/routes.js';
@@ -153,6 +154,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   await liveRoutes(app, deps);
   reportRoutes(app, deps);
   staffRoutes(app, deps);
+  staffAdminRoutes(app, deps);
   verificationRoutes(app, deps);
   dateOfBirthRoutes(app, deps);
   devRoutes(app, deps);

@@ -274,7 +274,7 @@ const inserted = await db
     displayName: 'Development moderator',
     passwordHash: await hashPassword(SEED_PASSWORD),
     totpSecret: await sealTotpSecret(deps.keys, secret),
-    roles: ['moderator', 'senior_moderator', 'verification_reviewer', 'auditor'],
+    roles: ['moderator', 'senior_moderator', 'verification_reviewer', 'auditor', 'administrator'],
   })
   .onConflictDoNothing()
   .returning({ id: staff.id });

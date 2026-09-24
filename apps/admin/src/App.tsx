@@ -5,12 +5,13 @@ import { staffApi, StaffApiError } from './api';
 import { Appeals } from './views/Appeals';
 import { AuditLog } from './views/AuditLog';
 import { DateOfBirth } from './views/DateOfBirth';
+import { Staff } from './views/Staff';
 import { Login } from './views/Login';
 import { MediaReview } from './views/MediaReview';
 import { Reports } from './views/Reports';
 import { Verification } from './views/Verification';
 
-type View = 'reports' | 'appeals' | 'media' | 'verification' | 'dob' | 'audit';
+type View = 'reports' | 'appeals' | 'media' | 'verification' | 'dob' | 'audit' | 'staff';
 
 const VIEWS: { id: View; label: string; roles: StaffRole[] }[] = [
   { id: 'reports', label: 'Reports', roles: ['moderator', 'senior_moderator'] },
@@ -19,6 +20,7 @@ const VIEWS: { id: View; label: string; roles: StaffRole[] }[] = [
   { id: 'verification', label: 'Verification', roles: ['verification_reviewer'] },
   { id: 'dob', label: 'Date of birth changes', roles: ['verification_reviewer'] },
   { id: 'audit', label: 'Audit log', roles: ['auditor', 'administrator'] },
+  { id: 'staff', label: 'Staff', roles: ['administrator'] },
 ];
 
 export function App() {
@@ -78,6 +80,7 @@ export function App() {
         {current === 'verification' ? <Verification /> : null}
         {current === 'dob' ? <DateOfBirth /> : null}
         {current === 'audit' ? <AuditLog /> : null}
+        {current === 'staff' ? <Staff /> : null}
         {!current ? <p>Your roles do not give access to any section.</p> : null}
       </main>
     </div>
