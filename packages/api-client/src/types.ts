@@ -108,6 +108,7 @@ export interface PublicProfile {
   photos: { id: string }[];
   matched: boolean;
   contact: { acceptsRequests: boolean; requiresFacePhoto: boolean; requiresPhotoCheck: boolean };
+  vouches: { label: string; count: number }[];
 }
 
 export interface Suggestion extends PublicProfile {

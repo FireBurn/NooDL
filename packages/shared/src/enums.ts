@@ -270,3 +270,18 @@ export const BUILD_LABELS: Record<BuildOption, string> = {
   large: 'Large',
   other: 'Other',
 };
+
+/**
+ * Vouches: positive, fixed-wording statements from someone met through a
+ * friendship or chat connection. Never about dates, hookups, looks or sex.
+ */
+export const VOUCH_KINDS = ['good_company', 'reliable', 'kind', 'shared_interest'] as const;
+export type VouchKind = (typeof VOUCH_KINDS)[number];
+export const VOUCH_LABELS: Record<VouchKind, string> = {
+  good_company: 'Good company',
+  reliable: 'Reliable',
+  kind: 'Kind and respectful',
+  shared_interest: 'Great to share an interest with',
+};
+/** A vouch is shown publicly only as a count, and only once this many different people have given it. */
+export const VOUCH_DISPLAY_THRESHOLD = 3;

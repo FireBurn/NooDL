@@ -19,6 +19,7 @@ import {
 } from '../../db/schema.js';
 import { checkSummaries } from '../account/routes.js';
 import type { ViewerRelation } from '../relations.js';
+import { publicVouches } from '../encounters/vouches.js';
 
 export function canSee(visibility: Visibility, relation: ViewerRelation): boolean {
   if (relation.self) return true;
@@ -75,6 +76,8 @@ export interface PublicProfile {
   matched: boolean;
   /** How this person accepts first contact, so the app can explain it before anyone tries. */
   contact: { acceptsRequests: boolean; requiresFacePhoto: boolean; requiresPhotoCheck: boolean };
+  /** Accepted vouches, as counts above the display threshold. Empty unless the feature is enabled. */
+  vouches: { label: string; count: number }[];
 }
 
 /**
@@ -88,6 +91,7 @@ export async function shapeProfile(
   viewerId: string,
   relation: ViewerRelation,
   now: Date,
+  options: { vouches: boolean } = { vouches: false },
 ): Promise<PublicProfile | null> {
   const [row] = await db
     .select({ profile: profiles, dateOfBirth: users.dateOfBirth })
@@ -129,6 +133,7 @@ export async function shapeProfile(
       .filter((p) => canSee(p.visibility ?? 'private', relation))
       .map((p) => ({ id: p.id })),
     matched: relation.matched,
+    vouches: options.vouches ? await publicVouches(db, ownerId) : [],
     contact: {
       acceptsRequests: contact ? contact.firstContact !== 'matches_only' : false,
       requiresFacePhoto: contact?.requireFacePhotoForRequests ?? false,

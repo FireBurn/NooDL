@@ -295,7 +295,9 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
     const { id } = parse(z.object({ id: uuidSchema }), request.params);
     await assertProfileVisible(deps, id, auth.userId);
     const relation = await viewerRelation(db, id, auth.userId);
-    const profile = await shapeProfile(db, id, auth.userId, relation, deps.clock());
+    const profile = await shapeProfile(db, id, auth.userId, relation, deps.clock(), {
+      vouches: featureEnabled(deps.config, auth.country, auth.platform, 'vouches'),
+    });
     if (!profile) throw errors.notFound();
     return profile;
   });

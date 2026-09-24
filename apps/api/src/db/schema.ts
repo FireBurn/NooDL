@@ -27,6 +27,7 @@ import type {
   VerificationCheck,
   VerificationState,
   Visibility,
+  VouchKind,
 } from '@noodl/shared';
 
 const id = () =>
@@ -690,6 +691,36 @@ export const privateFeedback = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('private_feedback_once').on(t.stageId, t.authorId)],
+);
+
+/**
+ * Vouches (best guess for DECISIONS.md Q1). Given only after a mutually
+ * confirmed meeting in a friendship or chat connection; shown only if the
+ * subject accepts them, and only as counts above a threshold.
+ */
+export const vouches = pgTable(
+  'vouches',
+  {
+    id: id(),
+    stageId: uuid('stage_id')
+      .notNull()
+      .references(() => encounterStages.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: uuid('subject_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<VouchKind>().notNull(),
+    /** For `shared_interest`: one of the subject's public interests. */
+    interest: text('interest'),
+    status: text('status').$type<'pending' | 'accepted' | 'hidden'>().notNull().default('pending'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('vouches_once').on(t.stageId, t.authorId, t.kind),
+    index('vouches_subject_idx').on(t.subjectId, t.status),
+  ],
 );
 
 // Health --------------------------------------------------------------------

@@ -1,4 +1,5 @@
 import type { Message, StageState } from '@noodl/api-client';
+import { VOUCH_LABELS } from '@noodl/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -340,6 +341,29 @@ export default function Chat() {
                     </Card>
                   ) : null}
                   {stages.data ? <Stages id={id} stages={stages.data.stages} /> : null}
+                  {me.data?.features.vouches &&
+                  stages.data?.stages.find((st) => st.stage === 'met')?.feedbackOpen ? (
+                    <Card>
+                      <Text variant="bodyBold">Vouch for {otherName}</Text>
+                      <Text variant="small" muted>
+                        Only for friends you have met. They choose whether to show it, and it
+                        appears only as a count.
+                      </Text>
+                      {(['good_company', 'reliable', 'kind'] as const).map((kind) => (
+                        <Button
+                          key={kind}
+                          label={VOUCH_LABELS[kind]}
+                          kind="secondary"
+                          onPress={() =>
+                            api
+                              .vouch(id, kind)
+                              .then(() => setError(null))
+                              .catch((e: unknown) => setError(errorMessage(e)))
+                          }
+                        />
+                      ))}
+                    </Card>
+                  ) : null}
                   <Button
                     label="Report"
                     kind="secondary"

@@ -145,6 +145,16 @@ export default function Person() {
         </Text>
       </View>
       <BadgeRow badges={p.badges} />
+      {p.vouches.length > 0 ? (
+        <Card>
+          <Text variant="bodyBold">Friends who have met them say</Text>
+          {p.vouches.map((v) => (
+            <Text key={v.label}>
+              {v.label} ({v.count})
+            </Text>
+          ))}
+        </Card>
+      ) : null}
       {p.badges.length > 0 ? (
         <Text variant="caption" muted>
           Badges say only what NooDL checked and when. They are not a promise that someone is safe.

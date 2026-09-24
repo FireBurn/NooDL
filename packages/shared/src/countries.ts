@@ -20,6 +20,8 @@ export const FEATURES = [
   'exposure_notifications',
   // Needs a separate risk review before release (AGENTS.md); enabled nowhere.
   'encounter_diary',
+  // Best guess pending Mike (DECISIONS.md Q1); enabled nowhere until confirmed.
+  'vouches',
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 

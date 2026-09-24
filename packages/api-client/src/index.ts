@@ -310,6 +310,26 @@ export class NoodlClient {
       feedback,
     );
 
+  vouch = (id: string, kind: string, interest?: string) =>
+    this.request<{ status: string }>('POST', `/v1/conversations/${id}/vouches`, {
+      kind,
+      ...(interest ? { interest } : {}),
+    });
+  myVouches = () =>
+    this.request<{
+      vouches: {
+        id: string;
+        kind: string;
+        interest: string | null;
+        status: string;
+        nickname: string | null;
+        createdAt: string;
+      }[];
+      shown: { label: string; count: number }[];
+    }>('GET', '/v1/vouches');
+  setVouchStatus = (id: string, status: 'accepted' | 'hidden') =>
+    this.request<{ status: string }>('PUT', `/v1/vouches/${id}`, { status });
+
   // Safety
   block = (userId: string) => this.request<void>('POST', '/v1/blocks', { userId });
   blocks = () =>

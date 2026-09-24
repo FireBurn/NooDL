@@ -59,6 +59,14 @@ export default function Me() {
           description="Optional. Choose who sees each photo"
           onPress={() => router.push('/settings/photos')}
         />
+        {me.data?.features.vouches ? (
+          <ListRow
+            icon="heart"
+            label="Vouches"
+            description="What friends you have met say about you"
+            onPress={() => router.push('/settings/vouches')}
+          />
+        ) : null}
         <ListRow
           icon="eye"
           label="Preview your profile"
