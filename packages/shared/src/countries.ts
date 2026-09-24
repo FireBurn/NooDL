@@ -1,0 +1,104 @@
+import type { ClientPlatform } from './enums.js';
+
+/**
+ * Country availability and feature matrix (decision D8).
+ *
+ * `status` values:
+ * - `unavailable`: sign-up refused. The default for every country not listed.
+ * - `development`: only fictitious development accounts. No real users.
+ * - `live`: assessed and launched. None is live yet; launch countries are Mike's decision.
+ *
+ * `minimumAge` is never below 18. A stronger local rule raises it; nothing lowers it.
+ */
+export type CountryStatus = 'unavailable' | 'development' | 'live';
+
+export const FEATURES = [
+  'intimate_media',
+  'explicit_text',
+  'nearby_discovery',
+  'health_reminders',
+  'exposure_notifications',
+] as const;
+export type Feature = (typeof FEATURES)[number];
+
+export interface CountryRules {
+  code: string;
+  name: string;
+  status: CountryStatus;
+  minimumAge: number;
+  /** Features enabled per client platform. Anything absent is disabled. */
+  features: Partial<Record<ClientPlatform, readonly Feature[]>>;
+  notes?: string;
+}
+
+export const GLOBAL_MINIMUM_AGE = 18;
+
+/**
+ * Store builds never carry intimate media or explicit text (Apple 1.1.4,
+ * Google Play sexual content policy, checked 24 September 2026).
+ */
+const STORE_FEATURES: readonly Feature[] = ['nearby_discovery', 'health_reminders'];
+const WEB_FEATURES: readonly Feature[] = [
+  'nearby_discovery',
+  'health_reminders',
+  'intimate_media',
+  'explicit_text',
+];
+
+const COUNTRY_LIST: readonly CountryRules[] = [
+  {
+    code: 'GB',
+    name: 'United Kingdom',
+    status: 'development',
+    minimumAge: 18,
+    features: { ios: STORE_FEATURES, android: STORE_FEATURES, web: WEB_FEATURES },
+    notes: 'Online Safety Act age assurance and UK GDPR assessment required before live status.',
+  },
+  {
+    code: 'IE',
+    name: 'Ireland',
+    status: 'development',
+    minimumAge: 18,
+    features: { ios: STORE_FEATURES, android: STORE_FEATURES, web: WEB_FEATURES },
+    notes: 'GDPR and Online Safety and Media Regulation Act assessment required.',
+  },
+];
+
+const COUNTRIES = new Map(COUNTRY_LIST.map((c) => [c.code, c]));
+
+export function listCountries(): readonly CountryRules[] {
+  return COUNTRY_LIST;
+}
+
+/** Returns rules for a country, or an `unavailable` record for anything unlisted. */
+export function countryRules(code: string): CountryRules {
+  const normalised = code.trim().toUpperCase();
+  return (
+    COUNTRIES.get(normalised) ?? {
+      code: normalised,
+      name: normalised,
+      status: 'unavailable',
+      minimumAge: GLOBAL_MINIMUM_AGE,
+      features: {},
+    }
+  );
+}
+
+export function isCountryOpen(code: string, allowDevelopment: boolean): boolean {
+  const { status } = countryRules(code);
+  return status === 'live' || (allowDevelopment && status === 'development');
+}
+
+export function isFeatureEnabled(
+  code: string,
+  platform: ClientPlatform,
+  feature: Feature,
+): boolean {
+  const rules = countryRules(code);
+  if (rules.status === 'unavailable') return false;
+  return rules.features[platform]?.includes(feature) ?? false;
+}
+
+export function minimumAgeFor(code: string): number {
+  return Math.max(GLOBAL_MINIMUM_AGE, countryRules(code).minimumAge);
+}
