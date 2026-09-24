@@ -73,15 +73,13 @@ export function diaryRoutes(app: FastifyInstance, deps: Deps): void {
         Buffer.from(body.note, 'utf8'),
         context(id),
       );
-      await db
-        .insert(diaryEntries)
-        .values({
-          id,
-          userId: auth.userId,
-          occurredOn: body.occurredOn,
-          noteCiphertext: ciphertext.toString('base64'),
-          wrappedKey,
-        });
+      await db.insert(diaryEntries).values({
+        id,
+        userId: auth.userId,
+        occurredOn: body.occurredOn,
+        noteCiphertext: ciphertext.toString('base64'),
+        wrappedKey,
+      });
       return reply.code(201).send({ id, occurredOn: body.occurredOn, note: body.note });
     },
   );
