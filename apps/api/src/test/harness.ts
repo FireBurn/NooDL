@@ -141,3 +141,46 @@ export async function signUp(
   }
   return { email, token, userId: user.id, request: makeRequester(h, token, options.platform) };
 }
+
+export interface ProfileOptions {
+  nickname?: string;
+  intents?: string[];
+  genders?: string[];
+  interestedInGenders?: string[];
+  interests?: string[];
+  interestsVisibility?: 'public' | 'matches' | 'chosen' | 'private';
+  bio?: { value: string; visibility: 'public' | 'matches' | 'chosen' | 'private' };
+  ageRange?: [number, number];
+}
+
+/** Creates a profile and match preferences for a test user. */
+export async function createProfile(client: Client, options: ProfileOptions = {}): Promise<void> {
+  const profile = await client.request('PUT', '/v1/profile', {
+    nickname: options.nickname ?? 'Tester',
+    intents: options.intents ?? ['dates', 'friends'],
+    genders: {
+      value: { options: options.genders ?? ['woman'], selfDescribed: [] },
+      visibility: 'public',
+    },
+    interests: {
+      value: options.interests ?? ['climbing'],
+      visibility: options.interestsVisibility ?? 'public',
+    },
+    ...(options.bio ? { bio: options.bio } : {}),
+  });
+  if (profile.statusCode !== 200) throw new Error(`profile failed: ${profile.body}`);
+  const prefs = await client.request('PUT', '/v1/preferences/match', {
+    interestedInGenders: options.interestedInGenders ?? [],
+    preferredAgeMin: options.ageRange?.[0] ?? 18,
+    preferredAgeMax: options.ageRange?.[1] ?? 99,
+  });
+  if (prefs.statusCode !== 200) throw new Error(`preferences failed: ${prefs.body}`);
+}
+
+export async function member(h: Harness, options: ProfileOptions & { dateOfBirth?: string } = {}) {
+  const client = await signUp(h, {
+    ...(options.dateOfBirth ? { dateOfBirth: options.dateOfBirth } : {}),
+  });
+  await createProfile(client, options);
+  return client;
+}
