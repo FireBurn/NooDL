@@ -7,6 +7,7 @@ import { Banner, Screen, ToggleRow } from '@/components/Layout';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { api, errorMessage } from '@/lib/api';
+import { useMe } from '@/lib/session';
 
 export default function Report() {
   const { id, name, messageIds } = useLocalSearchParams<{
@@ -15,6 +16,8 @@ export default function Report() {
     messageIds?: string;
   }>();
   const attachable = messageIds ? messageIds.split(',').filter(Boolean).slice(0, 50) : [];
+  const me = useMe();
+  const emergency = me.data?.country.emergencyNumber ?? '112';
   const [category, setCategory] = useState<ReportCategory>('harassment');
   const [details, setDetails] = useState('');
   const [attach, setAttach] = useState(attachable.length > 0);
@@ -48,7 +51,7 @@ export default function Report() {
           A moderator will look at it. They will not tell {name ?? 'the person'} who reported them.
           You can see the status under You, then Your reports.
         </Banner>
-        <Text muted>If you are in danger, contact the emergency services now.</Text>
+        <Text muted>If you are in danger, call {emergency} now.</Text>
         <Button label="Done" onPress={() => router.dismissTo('/discover')} />
       </Screen>
     );
@@ -57,6 +60,7 @@ export default function Report() {
     <Screen>
       <Stack.Screen options={{ title: `Report ${name ?? ''}`.trim() }} />
       <Text variant="title">What happened?</Text>
+      <Banner tone="warning" title={`In danger right now? Call ${emergency}.`} />
       <Text muted>
         You do not need to explain, but details help. Reports stay available even after you block or
         unmatch.

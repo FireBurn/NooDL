@@ -80,6 +80,12 @@ export default function Me() {
       </Section>
       <Section title="Safety and privacy">
         <ListRow
+          icon="lock"
+          label="Privacy centre"
+          description="Consents, visibility and your data in one place"
+          onPress={() => router.push('/settings/privacy-centre')}
+        />
+        <ListRow
           icon="chat"
           label="Messages and contact"
           description="Who can contact you and what they can send"

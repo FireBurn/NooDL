@@ -9,6 +9,7 @@ import type {
 } from '@noodl/shared';
 import type {
   ChatRequest,
+  ConsentState,
   ContactPreferences,
   ConversationSummary,
   HealthService,
@@ -170,6 +171,7 @@ export class NoodlClient {
       password,
     });
   exportData = () => this.request<Record<string, unknown>>('GET', '/v1/account/export');
+  consents = () => this.request<ConsentState>('GET', '/v1/account/consents');
   notices = () => this.request<{ notices: Notice[] }>('GET', '/v1/account/notices');
   appeal = (sanctionId: string, statement: string) =>
     this.request<{ id: string }>('POST', '/v1/appeals', { sanctionId, statement });

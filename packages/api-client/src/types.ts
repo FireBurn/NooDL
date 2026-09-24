@@ -20,7 +20,7 @@ export interface Me {
   email: string;
   status: AccountStatus;
   age: number | null;
-  country: { code: string; name: string };
+  country: { code: string; name: string; emergencyNumber: string };
   emailConfirmed: boolean;
   suspendedUntil: string | null;
   verification: { checks: CheckSummary[]; requiredForActivation: VerificationCheck[] };
@@ -209,3 +209,11 @@ export interface Reminder {
 }
 
 export type { HealthService, ReportCategory };
+
+export interface ConsentState {
+  current: Record<
+    'terms' | 'location' | 'intimate_images' | 'health_reminders' | 'notifications',
+    boolean
+  >;
+  history: { purpose: string; granted: boolean; version: string | null; at: string }[];
+}

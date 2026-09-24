@@ -9,6 +9,8 @@ import { LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { api, errorMessage } from '@/lib/api';
+import { reminderIcs } from '@/lib/calendar';
+import { Platform, Share } from 'react-native';
 
 function addDays(days: number): string {
   const d = new Date();
@@ -88,6 +90,28 @@ export default function Health() {
             maxLength={40}
           />
           <Button label="Save reminder" onPress={save} />
+          {reminder.data?.reminder ? (
+            <Button
+              label="Add to my calendar"
+              kind="secondary"
+              accessibilityHint="Creates a calendar entry with your reminder wording. NooDL does not read your calendar."
+              onPress={async () => {
+                const r = reminder.data?.reminder;
+                if (!r) return;
+                const ics = reminderIcs(r.label, r.nextDueOn, r.intervalDays);
+                if (Platform.OS === 'web') {
+                  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'reminder.ics';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                } else {
+                  await Share.share({ message: ics, title: r.label });
+                }
+              }}
+            />
+          ) : null}
           {reminder.data?.reminder ? (
             <Button label="Delete reminder" kind="danger" onPress={remove} />
           ) : null}
