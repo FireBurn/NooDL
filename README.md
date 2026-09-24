@@ -43,6 +43,17 @@ The development API sends email to a local outbox instead of a mail provider. Re
 
 Brand artwork is exported from the SVG sources with `npm run build:brand -w @noodl/design` (requires `rsvg-convert` from librsvg).
 
+## Working on NooDL
+
+- **Before you start:** `npm install` builds the shared packages. `npm run check` must pass before every commit.
+- **Seed data:** `npm run seed -w @noodl/api` creates fictitious members (password `noodl development password`) and a staff account; it prints a TOTP secret for the staff sign-in. Never use real people's details.
+- **Apps:** API `node --env-file=.env --import tsx src/server.ts` (in `apps/api`), web app `npm run web -w @noodl/mobile`, staff console `npm run dev -w @noodl/admin`, website `npm run dev -w @noodl/website`, Android debug build `npm run build:android -w @noodl/mobile`.
+- **Tests:** unit and integration tests sit next to the code (`*.test.ts`). End-to-end journeys: `npm run e2e -w @noodl/mobile`.
+- **Rules that tests enforce:** consent, visibility and account state are decided on the server; clients only explain. New routes are open only to active accounts unless they opt out explicitly. Any route that takes an ID must answer 404 to people who may not see it.
+- **Style:** strict TypeScript, British English, no commentary in comments (explain why, not what), no silent catch blocks.
+- **Commits:** small and focused, imperative subjects in the form `feat(scope): …`, `fix(scope): …`, `test(scope): …`.
+- **Database:** change `apps/api/src/db/schema.ts`, then `npm run db:generate -w @noodl/api`. Until the first deployment the single initial migration is regenerated; afterwards migrations are append-only.
+
 ## Security
 
 Please report security problems privately to the maintainer rather than opening a public issue. A formal disclosure address will be published before launch.

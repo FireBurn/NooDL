@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { Pebble } from '@/components/Brand';
+import { useTheme } from '@/theme';
 import { api } from './api';
 
 /** Signed URLs last five minutes; refetch a little before they expire. */
@@ -31,6 +32,7 @@ export function RemoteImage({
   fallbackSeed: string;
 }) {
   const url = useMediaUrl(id);
+  const { reduceMotion } = useTheme();
   if (!id || url.isError || !url.data) {
     return (
       <View
@@ -57,7 +59,7 @@ export function RemoteImage({
       contentFit="cover"
       // Private media must not persist on disk after the session.
       cachePolicy="memory"
-      transition={150}
+      transition={reduceMotion ? 0 : 150}
     />
   );
 }
