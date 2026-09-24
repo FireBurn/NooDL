@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "NooDL: inclusive, adults-only friendship, dating and hookup service",
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=24"
   },
@@ -19,12 +19,13 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
-    "postinstall": "npm run build -w @noodl/shared"
+    "postinstall": "npm run build -w @noodl/shared -w @noodl/design"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.2",
     "eslint": "10.11.0",
+    "globals": "17.12.0",
     "prettier": "3.9.9",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
