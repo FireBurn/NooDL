@@ -1,0 +1,95 @@
+import { z } from 'zod';
+
+const booleanString = z
+  .enum(['true', 'false'])
+  .transform((v) => v === 'true')
+  .optional();
+
+const base64Key = z
+  .string()
+  .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded');
+
+const envSchema = z.object({
+  APP_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  /** PostgreSQL connection string. When absent, PGlite is used (development and tests only). */
+  DATABASE_URL: z.string().optional(),
+  /** Directory for the PGlite data files. Omit for an in-memory database. */
+  PGLITE_DIR: z.string().optional(),
+  STORAGE_DIR: z.string().default('.data/storage'),
+  KEY_ENCRYPTION_KEY: base64Key.optional(),
+  MEDIA_URL_SECRET: base64Key.optional(),
+  PUBLIC_API_URL: z.string().url().default('http://127.0.0.1:4000'),
+  /** Base URL of the web app, used in email links. Tokens go in the fragment so they never reach server logs. */
+  WEB_APP_URL: z.string().url().default('http://localhost:8081'),
+  WEB_ORIGINS: z.string().default('http://localhost:8081,http://localhost:5173'),
+  ALLOW_DEVELOPMENT_COUNTRIES: booleanString,
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+});
+
+export interface Config {
+  env: 'development' | 'test' | 'production';
+  host: string;
+  port: number;
+  databaseUrl: string | undefined;
+  pgliteDir: string | undefined;
+  storageDir: string;
+  keyEncryptionKey: Buffer;
+  mediaUrlSecret: Buffer;
+  publicApiUrl: string;
+  webAppUrl: string;
+  webOrigins: string[];
+  allowDevelopmentCountries: boolean;
+  logLevel: string;
+  /** Session lifetime; sliding while in use. */
+  sessionTtlMs: number;
+}
+
+/** Fixed keys for development and tests only. Production refuses to start without real keys. */
+const DEVELOPMENT_KEY = Buffer.alloc(32, 7);
+const DEVELOPMENT_MEDIA_SECRET = Buffer.alloc(32, 9);
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = envSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`Invalid configuration: ${problems}`);
+  }
+  const e = parsed.data;
+  const production = e.APP_ENV === 'production';
+  if (production) {
+    const missing = [
+      !e.DATABASE_URL && 'DATABASE_URL',
+      !e.KEY_ENCRYPTION_KEY && 'KEY_ENCRYPTION_KEY',
+      !e.MEDIA_URL_SECRET && 'MEDIA_URL_SECRET',
+    ].filter(Boolean);
+    if (missing.length > 0)
+      throw new Error(`Production configuration is missing: ${missing.join(', ')}`);
+    if (e.ALLOW_DEVELOPMENT_COUNTRIES) {
+      throw new Error('ALLOW_DEVELOPMENT_COUNTRIES must not be enabled in production');
+    }
+  }
+  return {
+    env: e.APP_ENV,
+    host: e.HOST,
+    port: e.PORT,
+    databaseUrl: e.DATABASE_URL,
+    pgliteDir: e.PGLITE_DIR,
+    storageDir: e.STORAGE_DIR,
+    keyEncryptionKey: e.KEY_ENCRYPTION_KEY
+      ? Buffer.from(e.KEY_ENCRYPTION_KEY, 'base64')
+      : DEVELOPMENT_KEY,
+    mediaUrlSecret: e.MEDIA_URL_SECRET
+      ? Buffer.from(e.MEDIA_URL_SECRET, 'base64')
+      : DEVELOPMENT_MEDIA_SECRET,
+    publicApiUrl: e.PUBLIC_API_URL,
+    webAppUrl: e.WEB_APP_URL,
+    webOrigins: e.WEB_ORIGINS.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+    allowDevelopmentCountries: e.ALLOW_DEVELOPMENT_COUNTRIES ?? !production,
+    logLevel: e.LOG_LEVEL,
+    sessionTtlMs: 30 * 24 * 60 * 60 * 1000,
+  };
+}

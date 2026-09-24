@@ -1,0 +1,106 @@
+import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import Fastify, { type FastifyInstance } from 'fastify';
+import type { Deps } from './deps.js';
+import { AppError } from './lib/errors.js';
+import { authRoutes } from './modules/auth/routes.js';
+import { accountRoutes } from './modules/account/routes.js';
+import { devRoutes } from './modules/dev/routes.js';
+import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
+
+export interface BuildOptions {
+  /** Disable request logging (tests). */
+  logger?: boolean;
+  /** Tests exercise rate limits explicitly; other tests turn them off. */
+  rateLimit?: boolean;
+}
+
+/**
+ * Request logs record method, route and status only. Headers carrying
+ * credentials are redacted, and bodies are never logged.
+ */
+const LOG_REDACT = ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'];
+
+export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger:
+      options.logger === false
+        ? false
+        : { level: deps.config.logLevel, redact: { paths: LOG_REDACT, censor: '[redacted]' } },
+    trustProxy: deps.config.env === 'production',
+    bodyLimit: 64 * 1024,
+  });
+
+  await app.register(helmet, { contentSecurityPolicy: false });
+  await app.register(cors, {
+    origin: deps.config.webOrigins,
+    credentials: true,
+    allowedHeaders: ['content-type', 'authorization', CSRF_HEADER, PLATFORM_HEADER],
+  });
+  await app.register(cookie);
+  await app.register(rateLimit, {
+    global: true,
+    max: 300,
+    timeWindow: 60_000,
+    enableDraftSpec: true,
+    skipOnError: false,
+    allowList: () => options.rateLimit === false,
+    errorResponseBuilder: (_request, context) => ({
+      statusCode: context.statusCode,
+      error: {
+        code: 'rate_limited',
+        message: 'Too many attempts. Please wait a little and try again.',
+      },
+    }),
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AppError) {
+      return reply.code(error.statusCode).send({
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.fields ? { fields: error.fields } : {}),
+        },
+      });
+    }
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode === 429) {
+      return reply.code(429).send({
+        error: {
+          code: 'rate_limited',
+          message: 'Too many attempts. Please wait a little and try again.',
+        },
+      });
+    }
+    if (statusCode && statusCode >= 400 && statusCode < 500) {
+      return reply
+        .code(statusCode)
+        .send({ error: { code: 'bad_request', message: 'That request could not be understood.' } });
+    }
+    request.log.error({ err: error }, 'unhandled error');
+    return reply
+      .code(500)
+      .send({
+        error: { code: 'internal', message: 'Something went wrong on our side. Please try again.' },
+      });
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    reply.code(404).send({ error: { code: 'not_found', message: 'That could not be found.' } }),
+  );
+
+  registerAuth(app, deps);
+
+  app.get('/health', { config: { access: 'none', rateLimit: false } }, async () => ({
+    status: 'ok',
+  }));
+
+  authRoutes(app, deps);
+  accountRoutes(app, deps);
+  devRoutes(app, deps);
+
+  return app;
+}
