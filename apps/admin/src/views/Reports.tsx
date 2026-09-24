@@ -258,6 +258,37 @@ function Detail({ id, senior, onBack }: { id: string; senior: boolean; onBack: (
             senior={senior}
             onDone={() => queryClient.invalidateQueries()}
           />
+          {senior ? (
+            <div className="card">
+              <strong>Legal hold</strong>
+              <span className="muted">
+                For unlawful material or a preservation request: keeps the evidence, the related
+                conversation and the reported account until released.
+              </span>
+              <div className="row">
+                <button
+                  onClick={() =>
+                    void staffApi('POST', `/staff/v1/reports/${id}/legal-hold`, {
+                      hold: true,
+                      reason: 'preservation',
+                    }).then(() => queryClient.invalidateQueries())
+                  }
+                >
+                  Set legal hold
+                </button>
+                <button
+                  onClick={() =>
+                    void staffApi('POST', `/staff/v1/reports/${id}/legal-hold`, {
+                      hold: false,
+                      reason: 'released',
+                    }).then(() => queryClient.invalidateQueries())
+                  }
+                >
+                  Release
+                </button>
+              </div>
+            </div>
+          ) : null}
           <div className="row">
             <button onClick={() => close.mutate('actioned')}>Close as actioned</button>
             <button onClick={() => close.mutate('dismissed')}>Close as not a violation</button>
