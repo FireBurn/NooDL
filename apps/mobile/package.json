@@ -23,6 +23,7 @@
     "@expo/metro-runtime": "~57.0.16",
     "@noodl/design": "0.1.0",
     "@noodl/shared": "0.1.0",
+    "@simplewebauthn/browser": "14.0.0",
     "@tanstack/react-query": "5.103.2",
     "expo": "~57.0.24",
     "expo-camera": "~57.0.5",

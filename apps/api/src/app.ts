@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Deps } from './deps.js';
 import { AppError } from './lib/errors.js';
+import { passkeyRoutes } from './modules/auth/passkeys.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { consentRoutes } from './modules/account/consents.js';
 import { accountLifecycleRoutes } from './modules/account/lifecycle.js';
@@ -139,6 +140,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   });
 
   authRoutes(app, deps);
+  passkeyRoutes(app, deps);
   accountRoutes(app, deps);
   accountLifecycleRoutes(app, deps);
   consentRoutes(app, deps);

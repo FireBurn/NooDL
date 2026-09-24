@@ -163,6 +163,33 @@ export class NoodlClient {
     });
   changePassword = (currentPassword: string, newPassword: string) =>
     this.request<{ status: string }>('POST', '/v1/auth/password', { currentPassword, newPassword });
+  passkeyRegistrationOptions = () =>
+    this.request<{ challengeId: string; options: Record<string, unknown> }>(
+      'POST',
+      '/v1/auth/passkeys/register/options',
+    );
+  verifyPasskeyRegistration = (challengeId: string, response: unknown, label: string) =>
+    this.request<{ id: string }>('POST', '/v1/auth/passkeys/register/verify', {
+      challengeId,
+      response,
+      label,
+    });
+  passkeyLoginOptions = () =>
+    this.request<{ challengeId: string; options: Record<string, unknown> }>(
+      'POST',
+      '/v1/auth/passkeys/login/options',
+    );
+  verifyPasskeyLogin = (challengeId: string, response: unknown) =>
+    this.request<{ status: string; token?: string }>('POST', '/v1/auth/passkeys/login/verify', {
+      challengeId,
+      response,
+    });
+  passkeys = () =>
+    this.request<{
+      passkeys: { id: string; label: string; createdAt: string; lastUsedAt: string | null }[];
+    }>('GET', '/v1/auth/passkeys');
+  deletePasskey = (id: string) =>
+    this.request<void>('DELETE', `/v1/auth/passkeys/${encodeURIComponent(id)}`);
   sessions = () => this.request<{ sessions: SessionInfo[] }>('GET', '/v1/auth/sessions');
   revokeSession = (id: string) => this.request<void>('DELETE', `/v1/auth/sessions/${id}`);
   me = () => this.request<Me>('GET', '/v1/me');

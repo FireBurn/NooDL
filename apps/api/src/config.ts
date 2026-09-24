@@ -38,6 +38,8 @@ const envSchema = z.object({
   /** Push notifications: `dev` records locally, `expo` sends through Expo, `none` sends nothing. */
   PUSH_PROVIDER: z.enum(['dev', 'expo', 'none']).default('dev'),
   EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** WebAuthn relying party ID: the registrable domain of the web app, for example noodl.fireburn.co.uk. */
+  WEBAUTHN_RP_ID: z.string().default('localhost'),
   /** Comma-separated kill switches, for example `image_messages,chat_requests`. See lib/features.ts. */
   DISABLED_FEATURES: z.string().default(''),
 });
@@ -57,6 +59,7 @@ export interface Config {
   allowDevelopmentCountries: boolean;
   logLevel: string;
   disabledFeatures: string[];
+  webauthnRpId: string;
   smtpUrl: string | undefined;
   mailFrom: string;
   s3: {
@@ -123,6 +126,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     disabledFeatures: e.DISABLED_FEATURES.split(',')
       .map((f) => f.trim())
       .filter(Boolean),
+    webauthnRpId: e.WEBAUTHN_RP_ID,
     smtpUrl: e.SMTP_URL,
     mailFrom: e.MAIL_FROM,
     s3:

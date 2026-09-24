@@ -10,7 +10,7 @@ async function signIn(page: Page) {
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill('morgan@example.test');
   await page.getByLabel('Password').fill('noodl development password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/discover');
 }
 

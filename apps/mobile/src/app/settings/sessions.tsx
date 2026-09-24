@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { Button } from '@/components/Button';
-import { Card, Screen } from '@/components/Layout';
+import { Banner, Card, Screen, Section } from '@/components/Layout';
 import { LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
-import { api } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { useSignOut } from '@/lib/session';
+import { addPasskey, passkeysAvailable } from '@/lib/passkeys';
+import { useState } from 'react';
 
 export default function Sessions() {
   const queryClient = useQueryClient();
@@ -16,6 +18,14 @@ export default function Sessions() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sessions'] }),
   });
   const signOut = useSignOut();
+  const keys = useQuery({ queryKey: ['passkeys'], queryFn: () => api.passkeys() });
+  const [keyMessage, setKeyMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(
+    null,
+  );
+  const removeKey = useMutation({
+    mutationFn: (id: string) => api.deletePasskey(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['passkeys'] }),
+  });
   if (sessions.isPending) return <LoadingState />;
   return (
     <Screen>
@@ -38,6 +48,47 @@ export default function Sessions() {
           ) : null}
         </Card>
       ))}
+      <Section
+        title="Passkeys"
+        description="Sign in with your fingerprint, face or device PIN instead of a password. Nothing biometric leaves your device."
+      >
+        {keyMessage ? <Banner tone={keyMessage.tone} title={keyMessage.text} /> : null}
+        {keys.data?.passkeys.map((k) => (
+          <Card key={k.id}>
+            <Text variant="bodyBold">{k.label}</Text>
+            <Text variant="small" muted>
+              Added {k.createdAt.slice(0, 10)}
+              {k.lastUsedAt ? ` · last used ${k.lastUsedAt.slice(0, 10)}` : ''}
+            </Text>
+            <Button label="Remove" kind="danger" onPress={() => removeKey.mutate(k.id)} />
+          </Card>
+        ))}
+        {passkeysAvailable ? (
+          <Button
+            label="Add a passkey"
+            kind="secondary"
+            onPress={async () => {
+              try {
+                await addPasskey('Passkey');
+                await queryClient.invalidateQueries({ queryKey: ['passkeys'] });
+                setKeyMessage({ tone: 'success', text: 'Passkey added.' });
+              } catch (e) {
+                setKeyMessage({
+                  tone: 'danger',
+                  text:
+                    e instanceof Error && e.name === 'NotAllowedError'
+                      ? 'Cancelled.'
+                      : errorMessage(e),
+                });
+              }
+            }}
+          />
+        ) : (
+          <Text variant="small" muted>
+            Passkeys can be added on the NooDL website for now.
+          </Text>
+        )}
+      </Section>
       <Button
         label="Sign out everywhere"
         kind="danger"

@@ -27,7 +27,7 @@ for (const scheme of ['light', 'dark']) {
   await page.goto(`${base}/sign-in`);
   await page.getByLabel('Email').fill('robin@example.test');
   await page.getByLabel('Password').fill('noodl development password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/discover');
   await shot('03-discover');
   await page.getByRole('button', { name: /^Nia/ }).first().click();

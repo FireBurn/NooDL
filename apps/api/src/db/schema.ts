@@ -94,6 +94,38 @@ export const accountTokens = pgTable(
   (t) => [uniqueIndex('account_tokens_hash_key').on(t.tokenHash)],
 );
 
+/** WebAuthn passkeys. Only public keys are stored. */
+export const passkeys = pgTable(
+  'passkeys',
+  {
+    /** Credential ID, base64url. */
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    publicKey: text('public_key').notNull(),
+    counter: integer('counter').notNull().default(0),
+    transports: text('transports')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    label: text('label').notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: tstz('last_used_at'),
+  },
+  (t) => [index('passkeys_user_idx').on(t.userId)],
+);
+
+/** Single-use WebAuthn challenges. */
+export const webauthnChallenges = pgTable('webauthn_challenges', {
+  id: id(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  purpose: text('purpose').$type<'register' | 'login'>().notNull(),
+  challenge: text('challenge').notNull(),
+  expiresAt: tstz('expires_at').notNull(),
+  usedAt: tstz('used_at'),
+});
+
 /** Development substitute for an email provider. Never enabled in production. */
 export const devOutbox = pgTable('dev_outbox', {
   id: id(),
