@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+coverage
+.data
+.expo
+web-build
+package-lock.json
+apps/api/drizzle/meta
+*.svg
