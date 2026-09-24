@@ -1,7 +1,7 @@
 import { isCountryOpen, listCountries } from '@noodl/shared';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View, type TextInputProps } from 'react-native';
 import { Button } from '@/components/Button';
 import { RadioList } from '@/components/Choice';
 import { Banner, Screen, ToggleRow } from '@/components/Layout';
@@ -10,6 +10,13 @@ import { TextField } from '@/components/TextField';
 import { api, errorMessage, fieldErrors } from '@/lib/api';
 import { useSignIn } from '@/lib/session';
 import { useTheme } from '@/theme';
+
+/** React Native's birth-date tokens are not valid HTML; the web needs the standard `bday-*` names. */
+function birthdateAutoComplete(part: 'day' | 'month' | 'year'): TextInputProps['autoComplete'] {
+  return (
+    Platform.OS === 'web' ? `bday-${part}` : `birthdate-${part}`
+  ) as TextInputProps['autoComplete'];
+}
 
 const COUNTRIES = listCountries().filter((c) => c.status !== 'unavailable');
 
@@ -95,7 +102,7 @@ export default function SignUp() {
               onChangeText={setDay}
               keyboardType="number-pad"
               maxLength={2}
-              autoComplete="birthdate-day"
+              autoComplete={birthdateAutoComplete('day')}
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -105,7 +112,7 @@ export default function SignUp() {
               onChangeText={setMonth}
               keyboardType="number-pad"
               maxLength={2}
-              autoComplete="birthdate-month"
+              autoComplete={birthdateAutoComplete('month')}
             />
           </View>
           <View style={{ flex: 1.4 }}>
@@ -115,7 +122,7 @@ export default function SignUp() {
               onChangeText={setYear}
               keyboardType="number-pad"
               maxLength={4}
-              autoComplete="birthdate-year"
+              autoComplete={birthdateAutoComplete('year')}
             />
           </View>
         </View>

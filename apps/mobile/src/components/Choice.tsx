@@ -40,7 +40,9 @@ export function ChipGroup<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole={multiple ? 'checkbox' : 'radio'}
-            accessibilityState={multiple ? { checked: on } : { selected: on }}
+            // Radios and checkboxes both expose their state as checked (aria-checked).
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
             accessibilityLabel={o.label}
             onPress={() => toggle(o.value)}
             style={({ pressed }) => ({
@@ -88,7 +90,8 @@ export function RadioList<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
             accessibilityLabel={o.label}
             accessibilityHint={o.description}
             onPress={() => onChange(o.value)}
