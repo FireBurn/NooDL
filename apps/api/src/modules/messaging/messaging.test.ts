@@ -253,6 +253,17 @@ describe('conversations', () => {
     ).toBe(410);
   });
 
+  it('show coarse activity only when both people share it', async () => {
+    const { a, b } = await matched();
+    const activity = async () =>
+      (await a.request('GET', '/v1/conversations')).json().conversations[0].activity;
+    expect(await activity()).toBeNull();
+    await a.request('PUT', '/v1/preferences/contact', { showOnlineStatus: true });
+    expect(await activity()).toBeNull();
+    await b.request('PUT', '/v1/preferences/contact', { showOnlineStatus: true });
+    expect(await activity()).toBe('now');
+  });
+
   it('show read receipts only when both people have them on', async () => {
     const { a, b, conversationId } = await matched();
     await b.request('POST', `/v1/conversations/${conversationId}/read`);

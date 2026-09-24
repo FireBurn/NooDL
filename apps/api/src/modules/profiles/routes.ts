@@ -250,6 +250,20 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
     return { mode: update.mode, cell };
   });
 
+  /** Shows the signed-in person their own profile exactly as a given audience would see it. */
+  app.get('/v1/profile/preview', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const { as } = parse(
+      z.object({ as: z.enum(['everyone', 'matches', 'chosen']).default('everyone') }),
+      request.query,
+    );
+    const relation = { self: false, matched: as === 'matches', chosen: as === 'chosen' };
+    const profile = await shapeProfile(db, auth.userId, auth.userId, relation, deps.clock());
+    if (!profile) throw errors.conflict('profile_missing', 'Create your profile first.');
+    // Distance to oneself is meaningless.
+    return { ...profile, distance: null };
+  });
+
   app.get('/v1/profiles/:id', async (request) => {
     const auth = requireAuth(request);
     const { id } = parse(z.object({ id: uuidSchema }), request.params);

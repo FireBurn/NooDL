@@ -157,6 +157,15 @@ export default function Chats() {
                   <Text variant="small" muted numberOfLines={1}>
                     {c.open ? preview : 'Conversation ended'}
                   </Text>
+                  {c.activity ? (
+                    <Text variant="caption" muted>
+                      {c.activity === 'now'
+                        ? 'Active now'
+                        : c.activity === 'today'
+                          ? 'Active today'
+                          : 'Active this week'}
+                    </Text>
+                  ) : null}
                 </View>
                 {c.unread > 0 ? (
                   <View

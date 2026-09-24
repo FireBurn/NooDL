@@ -150,6 +150,19 @@ async function notifyUnlessMuted(
   if (member && !member.muted) await deps.notifier.notify(recipientId, 'message');
 }
 
+/** Coarse activity, shown only when both people have chosen to share it. */
+export function activityBand(
+  lastActiveAt: Date | null,
+  now: Date,
+): 'now' | 'today' | 'this_week' | null {
+  if (!lastActiveAt) return null;
+  const age = now.getTime() - lastActiveAt.getTime();
+  if (age <= 10 * 60_000) return 'now';
+  if (age <= 24 * 3_600_000) return 'today';
+  if (age <= 7 * 24 * 3_600_000) return 'this_week';
+  return null;
+}
+
 export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
   const { db, storage } = deps;
 
@@ -186,6 +199,19 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
           ),
         );
       const blocked = await isBlockedEitherWay(db, auth.userId, otherId);
+      const [shares] = await db
+        .select({ mine: contactPreferences.showOnlineStatus })
+        .from(contactPreferences)
+        .where(eq(contactPreferences.userId, auth.userId));
+      const [theirs] = await db
+        .select({ show: contactPreferences.showOnlineStatus, lastActiveAt: users.lastActiveAt })
+        .from(contactPreferences)
+        .innerJoin(users, eq(users.id, contactPreferences.userId))
+        .where(eq(contactPreferences.userId, otherId));
+      const activity =
+        shares?.mine && theirs?.show && conversation.closedAt === null && !blocked
+          ? activityBand(theirs.lastActiveAt, deps.clock())
+          : null;
       out.push({
         id: conversation.id,
         other: { id: otherId, nickname: other?.nickname ?? 'NooDL member' },
@@ -194,6 +220,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
         intimateConsent: member.intimateConsentAt !== null,
         lastMessage: last ? viewMessage(last, auth) : null,
         unread: unread?.n ?? 0,
+        activity,
       });
     }
     return { conversations: out };

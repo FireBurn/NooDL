@@ -101,6 +101,16 @@ describe('field visibility', () => {
   });
 });
 
+describe('preview as others', () => {
+  it('shows exactly what each audience would see', async () => {
+    const a = await member(h, { bio: { value: 'matches only text', visibility: 'matches' } });
+    const everyone = (await a.request('GET', '/v1/profile/preview?as=everyone')).json();
+    const matches = (await a.request('GET', '/v1/profile/preview?as=matches')).json();
+    expect(everyone.fields.bio).toBeUndefined();
+    expect(matches.fields.bio).toBe('matches only text');
+  });
+});
+
 describe('location', () => {
   it('stores only a coarse cell even when given a precise one', async () => {
     const person = await member(h);

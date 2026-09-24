@@ -96,6 +96,7 @@ async function resolveAuth(deps: Deps, request: FastifyRequest): Promise<AuthCon
       .update(sessions)
       .set({ lastSeenAt: now, expiresAt: new Date(now.getTime() + deps.config.sessionTtlMs) })
       .where(eq(sessions.id, row.session.id));
+    await deps.db.update(users).set({ lastActiveAt: now }).where(eq(users.id, row.user.id));
   }
   return {
     userId: row.user.id,

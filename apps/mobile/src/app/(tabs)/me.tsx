@@ -60,6 +60,12 @@ export default function Me() {
           onPress={() => router.push('/settings/photos')}
         />
         <ListRow
+          icon="eye"
+          label="Preview your profile"
+          description="See it as everyone, matches or people you choose would"
+          onPress={() => router.push('/settings/preview')}
+        />
+        <ListRow
           icon="heart"
           label="What appeals to you"
           description="Private. Raises people in your suggestions; never hides anyone"

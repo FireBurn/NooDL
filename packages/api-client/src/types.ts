@@ -171,6 +171,8 @@ export interface ConversationSummary {
   intimateConsent: boolean;
   lastMessage: Message | null;
   unread: number;
+  /** Shown only when both people share activity. */
+  activity: 'now' | 'today' | 'this_week' | null;
 }
 
 export interface StageState {

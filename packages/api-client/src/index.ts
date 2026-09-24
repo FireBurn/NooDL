@@ -200,6 +200,8 @@ export class NoodlClient {
   deletePhoto = (id: string) => this.request<void>('DELETE', `/v1/photos/${id}`);
   mediaUrl = (id: string) =>
     this.request<{ url: string; expiresAt: string }>('GET', `/v1/media/${id}/url`);
+  previewProfile = (as: 'everyone' | 'matches' | 'chosen') =>
+    this.request<PublicProfile>('GET', `/v1/profile/preview?as=${as}`);
   profile = (id: string) => this.request<PublicProfile>('GET', `/v1/profiles/${id}`);
 
   registerPushToken = (token: string) =>
