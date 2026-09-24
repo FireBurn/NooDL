@@ -1,0 +1,51 @@
+{
+  "name": "@noodl/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "export:web": "expo export --platform web",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "tour": "node scripts/visual-tour.mjs screenshots"
+  },
+  "dependencies": {
+    "@expo-google-fonts/atkinson-hyperlegible-next": "0.4.1",
+    "@expo-google-fonts/bricolage-grotesque": "0.4.1",
+    "@expo/metro-runtime": "~57.0.16",
+    "@noodl/design": "0.1.0",
+    "@noodl/shared": "0.1.0",
+    "@tanstack/react-query": "5.103.2",
+    "expo": "~57.0.24",
+    "expo-camera": "~57.0.5",
+    "expo-constants": "~57.0.19",
+    "expo-file-system": "~57.0.7",
+    "expo-font": "~57.0.4",
+    "expo-haptics": "~57.0.3",
+    "expo-image": "~57.0.5",
+    "expo-image-picker": "~57.0.19",
+    "expo-linking": "~57.0.10",
+    "expo-location": "~57.0.19",
+    "expo-router": "~57.0.22",
+    "expo-secure-store": "~57.0.4",
+    "expo-splash-screen": "~57.0.9",
+    "expo-status-bar": "~57.0.1",
+    "expo-system-ui": "~57.0.4",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "^0.21.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/react": "~19.2.2"
+  }
+}

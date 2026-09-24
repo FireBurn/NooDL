@@ -32,3 +32,6 @@ packages/design/brand/generated/
 npm-debug.log*
 .eslintcache
 .turbo/
+
+# Visual review output
+apps/mobile/screenshots/
