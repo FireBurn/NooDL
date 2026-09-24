@@ -219,6 +219,22 @@ export class NoodlClient {
   appealPreferences = () => this.request<AppealPreferences>('GET', '/v1/preferences/appeal');
   saveAppealPreferences = (prefs: AppealPreferences) =>
     this.request<AppealPreferences>('PUT', '/v1/preferences/appeal', prefs);
+  learning = () =>
+    this.request<{ enabled: boolean; interests: Record<string, number> }>(
+      'GET',
+      '/v1/preferences/learning',
+    );
+  setLearning = (enabled: boolean) =>
+    this.request<{ enabled: boolean; interests: Record<string, number> }>(
+      'PUT',
+      '/v1/preferences/learning',
+      { enabled },
+    );
+  resetLearning = () =>
+    this.request<{ enabled: boolean; interests: Record<string, number> }>(
+      'DELETE',
+      '/v1/preferences/learning',
+    );
   contactPreferences = () => this.request<ContactPreferences>('GET', '/v1/preferences/contact');
   saveContactPreferences = (prefs: ContactPreferencesUpdate) =>
     this.request<ContactPreferences>('PUT', '/v1/preferences/contact', prefs);

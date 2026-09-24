@@ -179,6 +179,45 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
     return appeal;
   });
 
+  /** What NooDL has learnt, shown in full to the person it describes. */
+  app.get('/v1/preferences/learning', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const [p] = await db
+      .select({ learning: profiles.learning })
+      .from(profiles)
+      .where(eq(profiles.userId, auth.userId));
+    if (!p) throw errors.conflict('profile_missing', 'Create your profile first.');
+    return p.learning;
+  });
+
+  /** Turning learning off also forgets everything learnt. */
+  app.put('/v1/preferences/learning', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const { enabled } = parse(z.object({ enabled: z.boolean() }), request.body);
+    const [p] = await db
+      .select({ learning: profiles.learning })
+      .from(profiles)
+      .where(eq(profiles.userId, auth.userId));
+    if (!p) throw errors.conflict('profile_missing', 'Create your profile first.');
+    const learning = enabled
+      ? { enabled: true, interests: p.learning.interests }
+      : { enabled: false, interests: {} };
+    await db.update(profiles).set({ learning }).where(eq(profiles.userId, auth.userId));
+    return learning;
+  });
+
+  app.delete('/v1/preferences/learning', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const [p] = await db
+      .select({ learning: profiles.learning })
+      .from(profiles)
+      .where(eq(profiles.userId, auth.userId));
+    if (!p) throw errors.conflict('profile_missing', 'Create your profile first.');
+    const learning = { enabled: p.learning.enabled, interests: {} };
+    await db.update(profiles).set({ learning }).where(eq(profiles.userId, auth.userId));
+    return learning;
+  });
+
   app.get('/v1/preferences/contact', { config: { access: 'account' } }, async (request) => {
     const auth = requireAuth(request);
     const [p] = await db

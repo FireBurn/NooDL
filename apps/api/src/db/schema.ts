@@ -287,6 +287,14 @@ export const profiles = pgTable('profiles', {
   preferredAgeMin: integer('preferred_age_min').notNull().default(18),
   preferredAgeMax: integer('preferred_age_max').notNull().default(99),
   discoverable: boolean('discoverable').notNull().default(true),
+  /**
+   * Opt-in learning: interest counts from people this person liked, using only
+   * interests those people show to everyone. Visible to the owner and resettable.
+   */
+  learning: jsonb('learning')
+    .$type<{ enabled: boolean; interests: Record<string, number> }>()
+    .notNull()
+    .default({ enabled: false, interests: {} }),
   /** Private. Raises matching people in suggestions; never hides anyone. */
   appeal: jsonb('appeal')
     .$type<AppealPreferences>()

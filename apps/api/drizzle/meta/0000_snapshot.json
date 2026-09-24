@@ -1,5 +1,5 @@
 {
-  "id": "f090d212-ed20-4b02-8c5f-e2913beeeb82",
+  "id": "96c40e5a-8592-4664-a770-2a2e6765054e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2260,6 +2260,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "learning": {
+          "name": "learning",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"enabled\":false,\"interests\":{}}'::jsonb"
         },
         "appeal": {
           "name": "appeal",

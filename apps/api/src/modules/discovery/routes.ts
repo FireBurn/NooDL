@@ -107,6 +107,7 @@ export function rank(
   viewerInterests: string[],
   appeal: Appeal,
   candidate: PublicProfile,
+  learnt: Record<string, number> = {},
 ) {
   const reasons: string[] = [];
   const shared = sharedIntents(viewerIntents, candidate.intents);
@@ -133,6 +134,10 @@ export function rank(
   ].filter(Boolean).length;
   if (appealingInterests.length > 0 || appearance > 0)
     reasons.push('Matches things you said appeal to you');
+  const learntMatches = theirInterests.filter(
+    (i) => (learnt[i.toLowerCase()] ?? 0) >= 2 && !mine.has(i.toLowerCase()),
+  ).length;
+  if (learntMatches > 0) reasons.push('Similar to people you liked');
   if (candidate.distance) reasons.push(DISTANCE_BAND_LABELS[candidate.distance]);
 
   const distanceBonus =
@@ -142,9 +147,41 @@ export function rank(
     common.length * 2 +
     appealingInterests.length +
     appearance +
+    learntMatches +
     candidate.badges.length +
     distanceBonus;
   return { reasons, score };
+}
+
+const MAX_LEARNT_INTERESTS = 30;
+
+/** Adds the liked person's public interests to the liker's learnt preferences, if they opted in. */
+async function learnFromLike(db: Database, likerId: string, likedId: string): Promise<void> {
+  const [liker] = await db
+    .select({ learning: profiles.learning })
+    .from(profiles)
+    .where(eq(profiles.userId, likerId));
+  if (!liker?.learning.enabled) return;
+  const [liked] = await db
+    .select({ fields: profiles.fields })
+    .from(profiles)
+    .where(eq(profiles.userId, likedId));
+  const shown = liked?.fields.interests;
+  if (!shown || shown.visibility !== 'public') return;
+  const counts = { ...liker.learning.interests };
+  for (const interest of shown.value) {
+    const key = interest.toLowerCase();
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  const trimmed = Object.fromEntries(
+    Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, MAX_LEARNT_INTERESTS),
+  );
+  await db
+    .update(profiles)
+    .set({ learning: { enabled: true, interests: trimmed } })
+    .where(eq(profiles.userId, likerId));
 }
 
 export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
@@ -164,6 +201,7 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       .where(eq(profiles.userId, auth.userId));
     const viewerInterests = viewerProfile?.fields.interests?.value ?? [];
     const appeal = viewerProfile?.appeal ?? { interests: [], hair: [], eyes: [], builds: [] };
+    const learnt = viewerProfile?.learning.enabled ? viewerProfile.learning.interests : {};
 
     const conditions = [
       ne(profiles.userId, auth.userId),
@@ -245,7 +283,10 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       );
       if (!profile) continue;
       if (query.mode === 'anywhere') profile.distance = null;
-      results.push({ ...profile, ...rank(viewer.intents, viewerInterests, appeal, profile) });
+      results.push({
+        ...profile,
+        ...rank(viewer.intents, viewerInterests, appeal, profile, learnt),
+      });
     }
     results.sort((x, y) => y.score - x.score);
     return {
@@ -265,6 +306,7 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       const now = deps.clock();
       await assertMayContact(db, auth.userId, now);
       if (!(await areMutuallyEligible(db, auth.userId, userId, now))) throw errors.notFound();
+      await learnFromLike(db, auth.userId, userId);
       // Two people liking each other at the same moment must not both miss the other's like, so
       // likes between the same pair are serialised with a transaction-scoped advisory lock.
       const [first, second] = orderedPair(auth.userId, userId);
