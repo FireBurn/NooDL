@@ -15,7 +15,7 @@
     "tour": "node scripts/visual-tour.mjs screenshots",
     "build:android": "scripts/build-android.sh",
     "export:e2e": "EXPO_PUBLIC_API_URL=http://localhost:4100 expo export --platform web --output-dir dist-e2e --clear",
-    "e2e": "npm run export:e2e && playwright test"
+    "e2e": "npm run export:e2e && node scripts/check-bundle-size.mjs dist-e2e && playwright test"
   },
   "dependencies": {
     "@expo-google-fonts/atkinson-hyperlegible-next": "0.4.1",
