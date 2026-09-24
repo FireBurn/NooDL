@@ -65,7 +65,13 @@ export async function createHarness(options: { rateLimit?: boolean } = {}): Prom
 export interface Client {
   token: string;
   userId: string;
-  request(method: string, url: string, body?: unknown): Promise<LightMyRequestResponse>;
+  platform: 'ios' | 'android' | 'web';
+  request(
+    method: string,
+    url: string,
+    body?: unknown,
+    extraHeaders?: Record<string, string>,
+  ): Promise<LightMyRequestResponse>;
 }
 
 export function tokenFromLastEmail(body: string): string {
@@ -85,19 +91,61 @@ export async function lastEmailTo(h: Harness, email: string): Promise<string> {
 
 export function makeRequester(
   h: Harness,
-  token?: string,
+  credential?: string,
   platform: 'ios' | 'android' | 'web' = 'android',
 ) {
-  return (method: string, url: string, body?: unknown) =>
+  // Web clients authenticate with the session cookie plus the CSRF header; native clients with a bearer token.
+  const authHeaders: Record<string, string> = credential
+    ? platform === 'web'
+      ? { cookie: `noodl_session=${credential}`, 'x-noodl-csrf': '1' }
+      : { authorization: `Bearer ${credential}` }
+    : {};
+  return (method: string, url: string, body?: unknown, extraHeaders: Record<string, string> = {}) =>
     h.app.inject({
       method: method as 'GET',
       url,
-      headers: {
-        'x-noodl-platform': platform,
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { 'x-noodl-platform': platform, ...authHeaders, ...extraHeaders },
       ...(body === undefined ? {} : { payload: body as object }),
     });
+}
+
+/** Builds a multipart body with one file part and optional text fields. */
+export function multipart(
+  file: Buffer,
+  fields: Record<string, string> = {},
+  filename = 'photo.jpg',
+) {
+  const boundary = `----noodltest${Math.random().toString(16).slice(2)}`;
+  const parts: Buffer[] = [];
+  for (const [name, value] of Object.entries(fields)) {
+    parts.push(
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+      ),
+    );
+  }
+  parts.push(
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: image/jpeg\r\n\r\n`,
+    ),
+    file,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  );
+  return {
+    payload: Buffer.concat(parts),
+    contentType: `multipart/form-data; boundary=${boundary}`,
+  };
+}
+
+export async function upload(
+  h: Harness,
+  client: Client,
+  url: string,
+  file: Buffer,
+  fields: Record<string, string> = {},
+): Promise<LightMyRequestResponse> {
+  const body = multipart(file, fields);
+  return client.request('POST', url, body.payload, { 'content-type': body.contentType });
 }
 
 /**
@@ -129,7 +177,11 @@ export async function signUp(
     password: 'correct horse battery staple',
   });
   if (login.statusCode !== 200) throw new Error(`login failed: ${login.body}`);
-  const token = login.json().token as string;
+  const platform = options.platform ?? 'android';
+  const token =
+    platform === 'web'
+      ? (/noodl_session=([^;]+)/.exec(String(login.headers['set-cookie']))?.[1] ?? '')
+      : (login.json().token as string);
   const [user] = await h.deps.db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (!user) throw new Error('user missing');
   const status = options.status ?? 'active';
@@ -139,7 +191,7 @@ export async function signUp(
       .set({ status, emailConfirmedAt: h.now.value })
       .where(eq(users.id, user.id));
   }
-  return { email, token, userId: user.id, request: makeRequester(h, token, options.platform) };
+  return { email, token, userId: user.id, platform, request: makeRequester(h, token, platform) };
 }
 
 export interface ProfileOptions {
@@ -177,9 +229,13 @@ export async function createProfile(client: Client, options: ProfileOptions = {}
   if (prefs.statusCode !== 200) throw new Error(`preferences failed: ${prefs.body}`);
 }
 
-export async function member(h: Harness, options: ProfileOptions & { dateOfBirth?: string } = {}) {
+export async function member(
+  h: Harness,
+  options: ProfileOptions & { dateOfBirth?: string; platform?: 'ios' | 'android' | 'web' } = {},
+) {
   const client = await signUp(h, {
     ...(options.dateOfBirth ? { dateOfBirth: options.dateOfBirth } : {}),
+    ...(options.platform ? { platform: options.platform } : {}),
   });
   await createProfile(client, options);
   return client;

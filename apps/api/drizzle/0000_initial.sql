@@ -168,6 +168,7 @@ CREATE TABLE "messages" (
 	"media_id" uuid,
 	"delivery" text DEFAULT 'delivered' NOT NULL,
 	"held_reason" text,
+	"intimate" boolean DEFAULT false NOT NULL,
 	"client_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"removed_at" timestamp with time zone

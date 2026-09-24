@@ -1,5 +1,5 @@
 {
-  "id": "75c5b361-ff01-4633-a854-35b3c67abb9d",
+  "id": "d74352e4-c5b0-4685-840b-09879427e999",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1507,6 +1507,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "intimate": {
+          "name": "intimate",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "client_id": {
           "name": "client_id",

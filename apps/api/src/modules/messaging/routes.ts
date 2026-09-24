@@ -1,0 +1,478 @@
+import {
+  decideImageDelivery,
+  isFeatureEnabled,
+  isNonSexualContext,
+  sendMessageSchema,
+  uuidSchema,
+} from '@noodl/shared';
+import { and, count, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { Database } from '../../db/client.js';
+import {
+  contactPreferences,
+  conversationMembers,
+  conversations,
+  likes,
+  media,
+  messages,
+  profiles,
+  users,
+} from '../../db/schema.js';
+import type { Deps } from '../../deps.js';
+import { errors } from '../../lib/errors.js';
+import { parse } from '../../lib/validate.js';
+import { requireAuth, type AuthContext } from '../../plugins/auth.js';
+import { newStorageKey, processImage } from '../media/process.js';
+import { readUpload } from '../media/routes.js';
+import { isBlockedEitherWay } from '../relations.js';
+
+type ConversationRow = typeof conversations.$inferSelect;
+type MemberRow = typeof conversationMembers.$inferSelect;
+
+export interface Membership {
+  conversation: ConversationRow;
+  member: MemberRow;
+  otherId: string;
+}
+
+/** Loads a conversation only if the caller is a member; otherwise 404, never 403. */
+export async function membershipFor(
+  db: Database,
+  conversationId: string,
+  userId: string,
+): Promise<Membership> {
+  const [row] = await db
+    .select({ conversation: conversations, member: conversationMembers })
+    .from(conversations)
+    .innerJoin(
+      conversationMembers,
+      and(
+        eq(conversationMembers.conversationId, conversations.id),
+        eq(conversationMembers.userId, userId),
+      ),
+    )
+    .where(eq(conversations.id, conversationId));
+  if (!row) throw errors.notFound();
+  const otherId =
+    row.conversation.userA === userId ? row.conversation.userB : row.conversation.userA;
+  return { ...row, otherId };
+}
+
+/** A conversation can take new messages only while open and while neither person has blocked the other. */
+async function assertCanSend(db: Database, m: Membership): Promise<void> {
+  if (m.conversation.closedAt || (await isBlockedEitherWay(db, m.member.userId, m.otherId))) {
+    throw errors.gone('conversation_closed', 'This conversation has ended.');
+  }
+  const [other] = await db
+    .select({ status: users.status })
+    .from(users)
+    .where(eq(users.id, m.otherId));
+  if (other?.status !== 'active')
+    throw errors.gone('conversation_closed', 'This conversation has ended.');
+}
+
+async function intentsOf(db: Database, userId: string) {
+  const [row] = await db
+    .select({ intents: profiles.intents })
+    .from(profiles)
+    .where(eq(profiles.userId, userId));
+  return row?.intents ?? [];
+}
+
+const MESSAGE_PAGE = 50;
+const SEND_LIMIT = { max: 60, timeWindow: 60_000 };
+
+interface MessageView {
+  id: string;
+  senderId: string;
+  mine: boolean;
+  createdAt: Date;
+  kind: 'text' | 'image' | 'withheld';
+  body?: string | null;
+  mediaId?: string;
+  /** Sender-side only: this image was not delivered to the other person. */
+  notDelivered?: boolean;
+  /** Recipient-side: an intimate image that this platform cannot show. */
+  availableOnWeb?: boolean;
+  withheldReason?: string;
+}
+
+/** Shapes a message for one viewer. Held media never reaches the recipient in any form. */
+export function viewMessage(row: typeof messages.$inferSelect, viewer: AuthContext): MessageView {
+  const mine = row.senderId === viewer.userId;
+  const base = { id: row.id, senderId: row.senderId, mine, createdAt: row.createdAt };
+  if (row.kind === 'text') return { ...base, kind: 'text', body: row.body };
+  if (row.delivery === 'held') {
+    return mine
+      ? {
+          ...base,
+          kind: 'image',
+          ...(row.mediaId ? { mediaId: row.mediaId } : {}),
+          notDelivered: true,
+        }
+      : { ...base, kind: 'withheld', withheldReason: row.heldReason ?? 'not_checked' };
+  }
+  if (
+    !mine &&
+    row.intimate &&
+    !isFeatureEnabled(viewer.country, viewer.platform, 'intimate_media')
+  ) {
+    return { ...base, kind: 'image', availableOnWeb: true };
+  }
+  return { ...base, kind: 'image', ...(row.mediaId ? { mediaId: row.mediaId } : {}) };
+}
+
+/**
+ * Every message not removed by moderation is listed for both members;
+ * `viewMessage` decides what each person sees of it.
+ */
+function notRemoved() {
+  return isNull(messages.removedAt);
+}
+
+export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
+  const { db, storage } = deps;
+
+  app.get('/v1/conversations', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const rows = await db
+      .select({ conversation: conversations, member: conversationMembers })
+      .from(conversationMembers)
+      .innerJoin(conversations, eq(conversations.id, conversationMembers.conversationId))
+      .where(and(eq(conversationMembers.userId, auth.userId), isNull(conversationMembers.hiddenAt)))
+      .orderBy(desc(sql`coalesce(${conversations.lastMessageAt}, ${conversations.createdAt})`));
+    const out = [];
+    for (const { conversation, member } of rows) {
+      const otherId = conversation.userA === auth.userId ? conversation.userB : conversation.userA;
+      const [other] = await db
+        .select({ nickname: profiles.nickname })
+        .from(profiles)
+        .where(eq(profiles.userId, otherId));
+      const [last] = await db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.conversationId, conversation.id), notRemoved()))
+        .orderBy(desc(messages.createdAt))
+        .limit(1);
+      const [unread] = await db
+        .select({ n: count() })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.conversationId, conversation.id),
+            ne(messages.senderId, auth.userId),
+            isNull(messages.removedAt),
+            member.lastReadAt ? gt(messages.createdAt, member.lastReadAt) : sql`true`,
+          ),
+        );
+      const blocked = await isBlockedEitherWay(db, auth.userId, otherId);
+      out.push({
+        id: conversation.id,
+        other: { id: otherId, nickname: other?.nickname ?? 'NooDL member' },
+        open: conversation.closedAt === null && !blocked,
+        muted: member.muted,
+        intimateConsent: member.intimateConsentAt !== null,
+        lastMessage: last ? viewMessage(last, auth) : null,
+        unread: unread?.n ?? 0,
+      });
+    }
+    return { conversations: out };
+  });
+
+  app.get('/v1/conversations/:id/messages', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const { id } = parse(z.object({ id: uuidSchema }), request.params);
+    const q = parse(z.object({ before: z.iso.datetime().optional() }), request.query);
+    const m = await membershipFor(db, id, auth.userId);
+    const rows = await db
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.conversationId, id),
+          notRemoved(),
+          q.before ? lt(messages.createdAt, new Date(q.before)) : sql`true`,
+        ),
+      )
+      .orderBy(desc(messages.createdAt))
+      .limit(MESSAGE_PAGE);
+    const [myPrefs, theirPrefs] = await Promise.all([
+      db.select().from(contactPreferences).where(eq(contactPreferences.userId, auth.userId)),
+      db.select().from(contactPreferences).where(eq(contactPreferences.userId, m.otherId)),
+    ]);
+    const [otherMember] = await db
+      .select({ lastReadAt: conversationMembers.lastReadAt })
+      .from(conversationMembers)
+      .where(
+        and(eq(conversationMembers.conversationId, id), eq(conversationMembers.userId, m.otherId)),
+      );
+    // Read receipts are shown only when both people have them switched on.
+    const receipts = Boolean(myPrefs[0]?.readReceipts && theirPrefs[0]?.readReceipts);
+    return {
+      messages: rows.reverse().map((r) => viewMessage(r, auth)),
+      otherReadUpTo: receipts ? (otherMember?.lastReadAt ?? null) : null,
+      hasMore: rows.length === MESSAGE_PAGE,
+    };
+  });
+
+  app.post(
+    '/v1/conversations/:id/messages',
+    { config: { rateLimit: SEND_LIMIT } },
+    async (request, reply) => {
+      const auth = requireAuth(request);
+      const { id } = parse(z.object({ id: uuidSchema }), request.params);
+      const body = parse(sendMessageSchema, request.body);
+      const m = await membershipFor(db, id, auth.userId);
+      await assertCanSend(db, m);
+      const now = deps.clock();
+      const [row] = await db
+        .insert(messages)
+        .values({
+          conversationId: id,
+          senderId: auth.userId,
+          kind: 'text',
+          body: body.body,
+          clientId: body.clientId ?? null,
+          createdAt: now,
+        })
+        .onConflictDoNothing({ target: [messages.senderId, messages.clientId] })
+        .returning();
+      if (!row) {
+        // A retry of a message already stored: return the original.
+        const [original] = await db
+          .select()
+          .from(messages)
+          .where(
+            and(eq(messages.senderId, auth.userId), eq(messages.clientId, body.clientId ?? '')),
+          );
+        if (!original) throw errors.conflict('duplicate', 'That message was already sent.');
+        return reply.code(200).send(viewMessage(original, auth));
+      }
+      await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, id));
+      return reply.code(201).send(viewMessage(row, auth));
+    },
+  );
+
+  app.post(
+    '/v1/conversations/:id/images',
+    { config: { rateLimit: { max: 20, timeWindow: 60_000 } } },
+    async (request, reply) => {
+      const auth = requireAuth(request);
+      const { id } = parse(z.object({ id: uuidSchema }), request.params);
+      const m = await membershipFor(db, id, auth.userId);
+      await assertCanSend(db, m);
+      const { file, fields } = await readUpload(request);
+      const declaredExplicit = fields.explicit === 'true';
+      if (declaredExplicit && !isFeatureEnabled(auth.country, auth.platform, 'intimate_media')) {
+        throw errors.unavailable('not_available_here', 'Intimate images cannot be sent from here.');
+      }
+      const image = await processImage(file, deps.classifier);
+
+      // Everything the decision needs is read fresh, after processing, so a consent withdrawal during upload still applies.
+      const [prefs] = await db
+        .select()
+        .from(contactPreferences)
+        .where(eq(contactPreferences.userId, m.otherId));
+      const [otherMember] = await db
+        .select()
+        .from(conversationMembers)
+        .where(
+          and(
+            eq(conversationMembers.conversationId, id),
+            eq(conversationMembers.userId, m.otherId),
+          ),
+        );
+      const [recipient] = await db
+        .select({ country: users.country })
+        .from(users)
+        .where(eq(users.id, m.otherId));
+      const [myIntents, theirIntents] = await Promise.all([
+        intentsOf(db, auth.userId),
+        intentsOf(db, m.otherId),
+      ]);
+      const decision = decideImageDelivery({
+        recipientPolicy: prefs?.images ?? 'none',
+        conversationIntimateConsent: Boolean(otherMember?.intimateConsentAt),
+        senderDeclaredExplicit: declaredExplicit,
+        classifierVerdict: image.verdict,
+        intimateFeatureEnabled: recipient
+          ? isFeatureEnabled(recipient.country, 'web', 'intimate_media')
+          : false,
+        nonSexualContext: isNonSexualContext(myIntents, theirIntents),
+      });
+      if (decision.outcome === 'reject') {
+        const messagesByReason = {
+          recipient_accepts_no_images: 'This person does not accept images.',
+          recipient_has_not_consented:
+            'This person has not agreed to receive intimate images in this conversation.',
+          not_available_here: 'Intimate images are not available for this conversation.',
+        } as const;
+        throw errors.forbidden(decision.reason, messagesByReason[decision.reason]);
+      }
+      const storageKey = newStorageKey(auth.userId);
+      await storage.put('message-media', storageKey, image.body);
+      const now = deps.clock();
+      const [mediaRow] = await db
+        .insert(media)
+        .values({
+          ownerId: auth.userId,
+          purpose: 'message',
+          storageKey,
+          status: 'ready',
+          mimeType: image.mimeType,
+          width: image.width,
+          height: image.height,
+          declaredExplicit,
+          classifierVerdict: image.verdict,
+        })
+        .returning({ id: media.id });
+      const [row] = await db
+        .insert(messages)
+        .values({
+          conversationId: id,
+          senderId: auth.userId,
+          kind: 'image',
+          mediaId: mediaRow?.id ?? null,
+          delivery: decision.outcome === 'deliver' ? 'delivered' : 'held',
+          heldReason: decision.outcome === 'hold' ? decision.reason : null,
+          intimate: decision.outcome === 'deliver' ? decision.intimate : false,
+          createdAt: now,
+        })
+        .returning();
+      await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, id));
+      if (!row) throw new Error('Message insert returned no row');
+      return reply.code(201).send(viewMessage(row, auth));
+    },
+  );
+
+  app.put('/v1/conversations/:id/intimate-consent', async (request) => {
+    const auth = requireAuth(request);
+    const { id } = parse(z.object({ id: uuidSchema }), request.params);
+    const { granted } = parse(z.object({ granted: z.boolean() }), request.body);
+    const m = await membershipFor(db, id, auth.userId);
+    if (granted) {
+      // Opting in happens only where intimate media is enabled for this person's country and platform (decision D8).
+      if (!isFeatureEnabled(auth.country, auth.platform, 'intimate_media')) {
+        throw errors.unavailable('not_available_here', 'This setting is not available here.');
+      }
+      const [prefs] = await db
+        .select()
+        .from(contactPreferences)
+        .where(eq(contactPreferences.userId, auth.userId));
+      if (prefs?.images !== 'including_intimate') {
+        throw errors.conflict(
+          'images_setting',
+          'First allow intimate images in your message settings.',
+        );
+      }
+      const [myIntents, theirIntents] = await Promise.all([
+        intentsOf(db, auth.userId),
+        intentsOf(db, m.otherId),
+      ]);
+      if (isNonSexualContext(myIntents, theirIntents)) {
+        throw errors.conflict(
+          'non_sexual_context',
+          'Intimate images are not available in friendship or chat connections.',
+        );
+      }
+    }
+    // Withdrawal is always allowed, from any platform, and applies to every image sent after this moment.
+    await db
+      .update(conversationMembers)
+      .set({ intimateConsentAt: granted ? deps.clock() : null })
+      .where(
+        and(
+          eq(conversationMembers.conversationId, id),
+          eq(conversationMembers.userId, auth.userId),
+        ),
+      );
+    return { granted };
+  });
+
+  app.post(
+    '/v1/conversations/:id/read',
+    { config: { access: 'account' } },
+    async (request, reply) => {
+      const auth = requireAuth(request);
+      const { id } = parse(z.object({ id: uuidSchema }), request.params);
+      await membershipFor(db, id, auth.userId);
+      await db
+        .update(conversationMembers)
+        .set({ lastReadAt: deps.clock() })
+        .where(
+          and(
+            eq(conversationMembers.conversationId, id),
+            eq(conversationMembers.userId, auth.userId),
+          ),
+        );
+      return reply.code(204).send();
+    },
+  );
+
+  app.put('/v1/conversations/:id/mute', { config: { access: 'account' } }, async (request) => {
+    const auth = requireAuth(request);
+    const { id } = parse(z.object({ id: uuidSchema }), request.params);
+    const { muted } = parse(z.object({ muted: z.boolean() }), request.body);
+    await membershipFor(db, id, auth.userId);
+    await db
+      .update(conversationMembers)
+      .set({ muted })
+      .where(
+        and(
+          eq(conversationMembers.conversationId, id),
+          eq(conversationMembers.userId, auth.userId),
+        ),
+      );
+    return { muted };
+  });
+
+  /** Unmatch: ends the conversation for both people and clears likes so it does not instantly re-form. */
+  app.post(
+    '/v1/conversations/:id/leave',
+    { config: { access: 'account' } },
+    async (request, reply) => {
+      const auth = requireAuth(request);
+      const { id } = parse(z.object({ id: uuidSchema }), request.params);
+      const m = await membershipFor(db, id, auth.userId);
+      const now = deps.clock();
+      await db.transaction(async (tx) => {
+        await tx
+          .update(conversations)
+          .set({ closedAt: now })
+          .where(and(eq(conversations.id, id), isNull(conversations.closedAt)));
+        await tx
+          .delete(likes)
+          .where(
+            or(
+              and(eq(likes.fromUserId, auth.userId), eq(likes.toUserId, m.otherId)),
+              and(eq(likes.fromUserId, m.otherId), eq(likes.toUserId, auth.userId)),
+            ),
+          );
+      });
+      return reply.code(204).send();
+    },
+  );
+
+  /** Removes the conversation from the caller's list and ends it. Messages are kept under the retention policy for reports. */
+  app.delete('/v1/conversations/:id', { config: { access: 'account' } }, async (request, reply) => {
+    const auth = requireAuth(request);
+    const { id } = parse(z.object({ id: uuidSchema }), request.params);
+    await membershipFor(db, id, auth.userId);
+    const now = deps.clock();
+    await db
+      .update(conversations)
+      .set({ closedAt: now })
+      .where(and(eq(conversations.id, id), isNull(conversations.closedAt)));
+    await db
+      .update(conversationMembers)
+      .set({ hiddenAt: now })
+      .where(
+        and(
+          eq(conversationMembers.conversationId, id),
+          eq(conversationMembers.userId, auth.userId),
+        ),
+      );
+    return reply.code(204).send();
+  });
+}

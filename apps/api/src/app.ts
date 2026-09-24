@@ -9,6 +9,9 @@ import { authRoutes } from './modules/auth/routes.js';
 import { accountRoutes } from './modules/account/routes.js';
 import { devRoutes } from './modules/dev/routes.js';
 import { discoveryRoutes } from './modules/discovery/routes.js';
+import { mediaRoutes } from './modules/media/routes.js';
+import { chatRequestRoutes } from './modules/messaging/requests.js';
+import { conversationRoutes } from './modules/messaging/routes.js';
 import { profileRoutes } from './modules/profiles/routes.js';
 import { blockRoutes } from './modules/safety/blocks.js';
 import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
@@ -104,6 +107,9 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   profileRoutes(app, deps);
   discoveryRoutes(app, deps);
   blockRoutes(app, deps);
+  await mediaRoutes(app, deps);
+  chatRequestRoutes(app, deps);
+  conversationRoutes(app, deps);
   devRoutes(app, deps);
 
   return app;

@@ -255,7 +255,8 @@ export const media = pgTable(
     purpose: text('purpose').$type<'profile' | 'request_face' | 'message'>().notNull(),
     storageKey: text('storage_key').notNull(),
     status: text('status')
-      .$type<'processing' | 'ready' | 'rejected' | 'removed'>()
+      /** `pending_review`: not yet shown to anyone but the owner because no classifier could check it. */
+      .$type<'processing' | 'pending_review' | 'ready' | 'rejected' | 'removed'>()
       .notNull()
       .default('processing'),
     mimeType: text('mime_type').notNull(),
@@ -416,6 +417,8 @@ export const messages = pgTable(
     /** `held` messages are never shown to the recipient; see decision D7. */
     delivery: text('delivery').$type<'delivered' | 'held'>().notNull().default('delivered'),
     heldReason: text('held_reason'),
+    /** Delivered as intimate: viewable only on platforms and in countries where intimate media is enabled. */
+    intimate: boolean('intimate').notNull().default(false),
     clientId: text('client_id'),
     createdAt: createdAt(),
     removedAt: tstz('removed_at'),
