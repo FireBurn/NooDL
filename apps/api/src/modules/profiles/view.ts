@@ -9,7 +9,14 @@ import {
 } from '@noodl/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
-import { locations, media, profiles, users, type ProfileFields } from '../../db/schema.js';
+import {
+  contactPreferences,
+  locations,
+  media,
+  profiles,
+  users,
+  type ProfileFields,
+} from '../../db/schema.js';
 import { checkSummaries } from '../account/routes.js';
 import type { ViewerRelation } from '../relations.js';
 
@@ -66,6 +73,8 @@ export interface PublicProfile {
   distance: DistanceBand | null;
   photos: { id: string }[];
   matched: boolean;
+  /** How this person accepts first contact, so the app can explain it before anyone tries. */
+  contact: { acceptsRequests: boolean; requiresFacePhoto: boolean; requiresPhotoCheck: boolean };
 }
 
 /**
@@ -104,6 +113,10 @@ export async function shapeProfile(
     .from(media)
     .where(and(eq(media.ownerId, ownerId), eq(media.purpose, 'profile'), eq(media.status, 'ready')))
     .orderBy(asc(media.position));
+  const [contact] = await db
+    .select()
+    .from(contactPreferences)
+    .where(eq(contactPreferences.userId, ownerId));
   return {
     id: ownerId,
     nickname: row.profile.nickname,
@@ -116,5 +129,10 @@ export async function shapeProfile(
       .filter((p) => canSee(p.visibility ?? 'private', relation))
       .map((p) => ({ id: p.id })),
     matched: relation.matched,
+    contact: {
+      acceptsRequests: contact ? contact.firstContact !== 'matches_only' : false,
+      requiresFacePhoto: contact?.requireFacePhotoForRequests ?? false,
+      requiresPhotoCheck: contact?.firstContact === 'verified_only',
+    },
   };
 }

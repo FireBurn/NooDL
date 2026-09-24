@@ -1,9 +1,10 @@
-import { encodeGeohash, LOCATION_PRECISION } from '@noodl/shared';
+import { encodeGeohash, LOCATION_PRECISION, TRAVEL_PLACES } from '@noodl/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '@/components/Button';
+import { RadioList } from '@/components/Choice';
 import { Banner, Card, Screen, Section, ToggleRow } from '@/components/Layout';
 import { LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
@@ -47,6 +48,21 @@ export default function Privacy() {
       setBusy(false);
     }
   };
+  const [place, setPlace] = useState<string>(TRAVEL_PLACES[0]?.name ?? '');
+  const travel = async () => {
+    setError(null);
+    const chosen = TRAVEL_PLACES.find((p) => p.name === place);
+    if (!chosen) return;
+    try {
+      await api.setLocation({
+        mode: 'travel',
+        geohash: encodeGeohash(chosen.latitude, chosen.longitude, LOCATION_PRECISION),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['location'] });
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
   const hide = async () => {
     await api.setLocation({ mode: 'hidden' });
     await queryClient.invalidateQueries({ queryKey: ['location'] });
@@ -71,6 +87,18 @@ export default function Privacy() {
             <Button label="Hide my location" kind="secondary" onPress={hide} />
           ) : null}
         </Card>
+      </Section>
+      <Section
+        title="Travel mode"
+        description="Appear in a place you are visiting, instead of where you are."
+      >
+        <RadioList
+          label="Place"
+          value={place}
+          onChange={setPlace}
+          options={TRAVEL_PLACES.map((p) => ({ value: p.name, label: p.name }))}
+        />
+        <Button label={`Show me in ${place}`} kind="secondary" onPress={travel} />
       </Section>
       <Section title="Discovery">
         <ToggleRow

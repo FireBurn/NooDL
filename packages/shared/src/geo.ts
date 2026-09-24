@@ -164,3 +164,30 @@ export function distanceBand(cellA: string, cellB: string): DistanceBand {
   if (km <= 50) return 'within_50km';
   return 'further';
 }
+
+/**
+ * Places offered for travel mode. Only the 5 km cell of the centre is used, so
+ * choosing one reveals nothing about where the person actually is.
+ */
+export const TRAVEL_PLACES: readonly {
+  name: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}[] = [
+  { name: 'Belfast', country: 'GB', latitude: 54.597, longitude: -5.93 },
+  { name: 'Birmingham', country: 'GB', latitude: 52.4862, longitude: -1.8904 },
+  { name: 'Brighton', country: 'GB', latitude: 50.8225, longitude: -0.1372 },
+  { name: 'Bristol', country: 'GB', latitude: 51.4545, longitude: -2.5879 },
+  { name: 'Cardiff', country: 'GB', latitude: 51.4816, longitude: -3.1791 },
+  { name: 'Edinburgh', country: 'GB', latitude: 55.9533, longitude: -3.1883 },
+  { name: 'Glasgow', country: 'GB', latitude: 55.8642, longitude: -4.2518 },
+  { name: 'Leeds', country: 'GB', latitude: 53.8008, longitude: -1.5491 },
+  { name: 'Liverpool', country: 'GB', latitude: 53.4084, longitude: -2.9916 },
+  { name: 'London', country: 'GB', latitude: 51.5072, longitude: -0.1276 },
+  { name: 'Manchester', country: 'GB', latitude: 53.4808, longitude: -2.2426 },
+  { name: 'Newcastle', country: 'GB', latitude: 54.9783, longitude: -1.6178 },
+  { name: 'Cork', country: 'IE', latitude: 51.8985, longitude: -8.4756 },
+  { name: 'Dublin', country: 'IE', latitude: 53.3498, longitude: -6.2603 },
+  { name: 'Galway', country: 'IE', latitude: 53.2707, longitude: -9.0568 },
+];

@@ -107,6 +107,7 @@ export interface PublicProfile {
   distance: DistanceBand | null;
   photos: { id: string }[];
   matched: boolean;
+  contact: { acceptsRequests: boolean; requiresFacePhoto: boolean; requiresPhotoCheck: boolean };
 }
 
 export interface Suggestion extends PublicProfile {

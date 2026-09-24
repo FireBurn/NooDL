@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { ChipGroup } from '@/components/Choice';
+import { TextField } from '@/components/TextField';
+import { Button } from '@/components/Button';
 import { PersonCard } from '@/components/PersonCard';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { ApiError, api, errorMessage } from '@/lib/api';
@@ -11,7 +13,12 @@ import { useTheme } from '@/theme';
 export default function Discover() {
   const t = useTheme();
   const [mode, setMode] = useState<'anywhere' | 'nearby'>('anywhere');
-  const people = useQuery({ queryKey: ['discover', mode], queryFn: () => api.discover(mode, 30) });
+  const [interestInput, setInterestInput] = useState('');
+  const [interest, setInterest] = useState('');
+  const people = useQuery({
+    queryKey: ['discover', mode, interest],
+    queryFn: () => api.discover(mode, 30, interest || undefined),
+  });
 
   const header = (
     <View style={{ gap: t.space.sm, paddingBottom: t.space.sm }}>
@@ -25,6 +32,24 @@ export default function Discover() {
         selected={[mode]}
         onChange={(next) => setMode(next[0] ?? 'anywhere')}
       />
+      <TextField
+        label="Find people who like…"
+        hint="For example hiking or gaming. Only interests people show to everyone are searched."
+        value={interestInput}
+        onChangeText={setInterestInput}
+        onSubmitEditing={() => setInterest(interestInput.trim())}
+        returnKeyType="search"
+      />
+      {interest ? (
+        <Button
+          label={`Showing people who like ${interest}. Clear`}
+          kind="ghost"
+          onPress={() => {
+            setInterest('');
+            setInterestInput('');
+          }}
+        />
+      ) : null}
     </View>
   );
 

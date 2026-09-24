@@ -203,8 +203,11 @@ export class NoodlClient {
   profile = (id: string) => this.request<PublicProfile>('GET', `/v1/profiles/${id}`);
 
   // Discovery
-  discover = (mode: 'nearby' | 'anywhere', limit = 20) =>
-    this.request<{ people: Suggestion[] }>('GET', `/v1/discovery?mode=${mode}&limit=${limit}`);
+  discover = (mode: 'nearby' | 'anywhere', limit = 20, interest?: string) =>
+    this.request<{ people: Suggestion[] }>(
+      'GET',
+      `/v1/discovery?mode=${mode}&limit=${limit}${interest ? `&interest=${encodeURIComponent(interest)}` : ''}`,
+    );
   like = (userId: string) =>
     this.request<{ matched: boolean; conversationId?: string }>('POST', '/v1/likes', { userId });
   pass = (userId: string) => this.request<void>('POST', '/v1/passes', { userId });

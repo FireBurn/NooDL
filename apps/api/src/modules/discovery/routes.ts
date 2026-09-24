@@ -28,6 +28,8 @@ const CANDIDATE_POOL = 200;
 const discoveryQuerySchema = z.object({
   mode: z.enum(['nearby', 'anywhere']).default('anywhere'),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  /** Browse by one interest, matched only against interests people show to everyone. */
+  interest: z.string().trim().min(1).max(40).optional(),
 });
 
 interface PersonRow {
@@ -200,6 +202,13 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       .leftJoin(locations, eq(locations.userId, profiles.userId))
       .$dynamic();
 
+    if (query.interest) {
+      conditions.push(
+        sql`${profiles.fields}->'interests'->>'visibility' = 'public' and exists (
+          select 1 from jsonb_array_elements_text(${profiles.fields}->'interests'->'value') as interest
+          where lower(interest) = lower(${query.interest}))`,
+      );
+    }
     if (query.mode === 'nearby') {
       const [own] = await db.select().from(locations).where(eq(locations.userId, auth.userId));
       if (!own?.cell || own.mode === 'hidden') {

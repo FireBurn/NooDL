@@ -18,6 +18,7 @@ import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { api, errorMessage } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
+import { pickImage } from '@/lib/pick';
 import { RemoteImage } from '@/lib/media';
 import { useTheme } from '@/theme';
 
@@ -64,8 +65,19 @@ export default function Person() {
       router.back();
     },
   });
+  const [facePhoto, setFacePhoto] = useState<{ id: string; status: string } | null>(null);
+  const addFacePhoto = async () => {
+    try {
+      const file = await pickImage('camera');
+      if (!file) return;
+      const uploaded = await api.uploadRequestPhoto(file);
+      setFacePhoto({ id: uploaded.id, status: uploaded.status });
+    } catch (e) {
+      setNotice({ tone: 'danger', text: errorMessage(e) });
+    }
+  };
   const request = useMutation({
-    mutationFn: () => api.sendChatRequest(id, requestText),
+    mutationFn: () => api.sendChatRequest(id, requestText, facePhoto?.id),
     onSuccess: () => {
       setShowRequest(false);
       setNotice({
@@ -196,6 +208,19 @@ export default function Person() {
           <Button label="Like" onPress={() => like.mutate()} loading={like.isPending} />
           {showRequest ? (
             <Card>
+              {p.contact.requiresFacePhoto ? (
+                <>
+                  <Text variant="small">
+                    {p.nickname} asks for a face photo with requests. Only they will see it, and it
+                    is checked before it is shown.
+                  </Text>
+                  <Button
+                    label={facePhoto ? 'Face photo added. Replace it' : 'Add a face photo'}
+                    kind="secondary"
+                    onPress={addFacePhoto}
+                  />
+                </>
+              ) : null}
               <TextField
                 label="Your first message"
                 hint="Only sent if they accept requests from people they have not matched with."
@@ -211,12 +236,17 @@ export default function Person() {
                 disabled={!requestText.trim()}
               />
             </Card>
-          ) : (
+          ) : p.contact.acceptsRequests ? (
             <Button
               label="Send a chat request"
               kind="secondary"
               onPress={() => setShowRequest(true)}
             />
+          ) : (
+            <Text variant="small" muted>
+              {p.nickname} only chats with matches. Like their profile, and if they like you too you
+              can talk.
+            </Text>
           )}
           <Button label="Not for me" kind="ghost" onPress={() => pass.mutate()} />
         </Section>

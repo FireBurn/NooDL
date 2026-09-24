@@ -94,6 +94,27 @@ describe('discovery eligibility', () => {
   });
 });
 
+describe('browse by interest', () => {
+  it('finds people who show that interest publicly, and nobody else', async () => {
+    const viewer = await member(h, { intents: ['friends'], interests: [] });
+    const hiker = await member(h, { intents: ['friends'], interests: ['Hiking'] });
+    const secretHiker = await member(h, {
+      intents: ['friends'],
+      interests: ['hiking'],
+      interestsVisibility: 'matches',
+    });
+    const gamer = await member(h, { intents: ['friends'], interests: ['gaming'] });
+    const ids = (
+      (await viewer.request('GET', '/v1/discovery?interest=hiking&limit=50')).json().people as {
+        id: string;
+      }[]
+    ).map((p) => p.id);
+    expect(ids).toContain(hiker.userId);
+    expect(ids).not.toContain(secretHiker.userId);
+    expect(ids).not.toContain(gamer.userId);
+  });
+});
+
 describe('positive preferences', () => {
   it('raise people with appealing visible traits without hiding anyone else', async () => {
     const viewer = await member(h, { intents: ['relationship'], interests: [] });
