@@ -41,3 +41,4 @@ apps/mobile/test-results/
 apps/mobile/playwright-report/
 !deploy/production.env.example
 store-frames/
+apps/website/test-results/

@@ -9,12 +9,17 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "typecheck": "astro check"
+    "typecheck": "astro check",
+    "check:a11y": "astro build && playwright test"
   },
   "dependencies": {
     "@astrojs/check": "0.9.10",
     "@noodl/design": "0.1.0",
     "@noodl/shared": "0.1.0",
     "astro": "7.3.4"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0"
   }
 }

@@ -66,3 +66,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: apps/mobile
       - run: npm run e2e -w @noodl/mobile
+      - run: npm run check:a11y -w @noodl/website
