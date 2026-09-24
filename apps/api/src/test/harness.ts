@@ -3,9 +3,12 @@ import { eq } from 'drizzle-orm';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { openDatabase, type DatabaseHandle } from '../db/client.js';
-import { devOutbox, users } from '../db/schema.js';
+import * as OTPAuth from 'otpauth';
+import { devOutbox, staff, users } from '../db/schema.js';
+import { hashPassword } from '../lib/passwords.js';
+import { sealTotpSecret, totpFor } from '../modules/staff/auth.js';
 import type { Deps } from '../deps.js';
-import type { ClassifierVerdict } from '@noodl/shared';
+import type { ClassifierVerdict, StaffRole } from '@noodl/shared';
 import type { ImageClassifier } from '../services/classifier.js';
 import { LocalKeyService } from '../services/keys.js';
 import { DevOutboxMailer } from '../services/mailer.js';
@@ -239,4 +242,44 @@ export async function member(
   });
   await createProfile(client, options);
   return client;
+}
+
+export interface StaffClient {
+  staffId: string;
+  request(method: string, url: string, body?: unknown): Promise<LightMyRequestResponse>;
+}
+
+/** Creates a fictitious staff member with a TOTP secret and signs them in. */
+export async function staffMember(h: Harness, roles: StaffRole[]): Promise<StaffClient> {
+  const secret = new OTPAuth.Secret({ size: 20 }).base32;
+  counter += 1;
+  const email = `staff${counter}@noodl.test`;
+  const [row] = await h.deps.db
+    .insert(staff)
+    .values({
+      email,
+      displayName: `Staff ${counter}`,
+      passwordHash: await hashPassword('staff passphrase for tests'),
+      totpSecret: await sealTotpSecret(h.deps.keys, secret),
+      roles,
+    })
+    .returning({ id: staff.id });
+  const code = totpFor(secret, email).generate({ timestamp: h.now.value.getTime() });
+  const login = await h.app.inject({
+    method: 'POST',
+    url: '/staff/v1/login',
+    payload: { email, password: 'staff passphrase for tests', code },
+  });
+  if (login.statusCode !== 200) throw new Error(`staff login failed: ${login.body}`);
+  const token = login.json().token as string;
+  return {
+    staffId: row?.id as string,
+    request: (method, url, body) =>
+      h.app.inject({
+        method: method as 'GET',
+        url,
+        headers: { authorization: `Staff ${token}` },
+        ...(body === undefined ? {} : { payload: body as object }),
+      }),
+  };
 }

@@ -14,6 +14,8 @@ import { chatRequestRoutes } from './modules/messaging/requests.js';
 import { conversationRoutes } from './modules/messaging/routes.js';
 import { profileRoutes } from './modules/profiles/routes.js';
 import { blockRoutes } from './modules/safety/blocks.js';
+import { reportRoutes } from './modules/safety/reports.js';
+import { staffRoutes } from './modules/staff/routes.js';
 import { CSRF_HEADER, PLATFORM_HEADER, registerAuth } from './plugins/auth.js';
 
 export interface BuildOptions {
@@ -97,6 +99,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   );
 
   registerAuth(app, deps);
+  app.decorateRequest('staff', null);
 
   app.get('/health', { config: { access: 'none', rateLimit: false } }, async () => ({
     status: 'ok',
@@ -110,6 +113,8 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   await mediaRoutes(app, deps);
   chatRequestRoutes(app, deps);
   conversationRoutes(app, deps);
+  reportRoutes(app, deps);
+  staffRoutes(app, deps);
   devRoutes(app, deps);
 
   return app;

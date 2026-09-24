@@ -32,6 +32,7 @@
     "@noodl/shared": "0.1.0",
     "drizzle-orm": "0.45.3",
     "fastify": "5.12.5",
+    "otpauth": "9.5.2",
     "pg": "8.23.0",
     "sharp": "0.35.4",
     "zod": "4.6.5"
