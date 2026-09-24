@@ -202,6 +202,10 @@ export class NoodlClient {
     this.request<{ url: string; expiresAt: string }>('GET', `/v1/media/${id}/url`);
   profile = (id: string) => this.request<PublicProfile>('GET', `/v1/profiles/${id}`);
 
+  registerPushToken = (token: string) =>
+    this.request<void>('PUT', '/v1/notifications/token', { token });
+  removePushToken = () => this.request<void>('DELETE', '/v1/notifications/token');
+
   // Discovery
   discover = (mode: 'nearby' | 'anywhere', limit = 20, interest?: string) =>
     this.request<{ people: Suggestion[] }>(

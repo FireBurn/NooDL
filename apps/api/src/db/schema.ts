@@ -247,6 +247,8 @@ export const contactPreferences = pgTable('contact_preferences', {
   explicitText: boolean('explicit_text').notNull().default(false),
   readReceipts: boolean('read_receipts').notNull().default(false),
   showOnlineStatus: boolean('show_online_status').notNull().default(false),
+  /** Push notifications: generic wording only, or none. */
+  notifications: text('notifications').$type<'generic' | 'off'>().notNull().default('generic'),
 });
 
 export const locations = pgTable(
@@ -631,12 +633,32 @@ export const healthReminders = pgTable('health_reminders', {
 
 // Infrastructure ------------------------------------------------------------
 
-export const pushTokens = pgTable('push_tokens', {
+/** One push token per signed-in session; revoked with the session. */
+export const pushTokens = pgTable(
+  'push_tokens',
+  {
+    id: id(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    token: text('token').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('push_tokens_session_key').on(t.sessionId),
+    index('push_tokens_user_idx').on(t.userId),
+  ],
+);
+
+/** Development substitute for a push provider: what would have been sent. */
+export const devNotifications = pgTable('dev_notifications', {
   id: id(),
-  sessionId: uuid('session_id')
-    .notNull()
-    .references(() => sessions.id, { onDelete: 'cascade' }),
-  token: text('token').notNull(),
+  userId: uuid('user_id').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
   createdAt: createdAt(),
 });
 

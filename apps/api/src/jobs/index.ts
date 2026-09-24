@@ -1,6 +1,7 @@
 import type { Deps } from '../deps.js';
 import { eraseClosedAccounts } from '../modules/account/lifecycle.js';
 import { deleteExpiredEvidence } from '../modules/verification/service.js';
+import { sendDueReminders } from './reminders.js';
 import { deleteExpiredReportEvidence, deleteExpiredSessions } from './retention.js';
 
 export interface JobResult {
@@ -14,6 +15,7 @@ export const PERIODIC_JOBS: { name: string; run: (deps: Deps) => Promise<number>
   { name: 'erase_closed_accounts', run: eraseClosedAccounts },
   { name: 'delete_expired_report_evidence', run: deleteExpiredReportEvidence },
   { name: 'delete_expired_sessions', run: deleteExpiredSessions },
+  { name: 'send_due_reminders', run: sendDueReminders },
 ];
 
 export async function runPeriodicJobs(deps: Deps): Promise<JobResult[]> {

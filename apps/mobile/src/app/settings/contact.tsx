@@ -6,12 +6,16 @@ import { Banner, Card, Screen, Section, ToggleRow } from '@/components/Layout';
 import { ErrorState, LoadingState } from '@/components/States';
 import { Text } from '@/components/Text';
 import { api, errorMessage } from '@/lib/api';
+import { disablePushOnThisDevice, enablePushOnThisDevice } from '@/lib/push';
+import { Button } from '@/components/Button';
+import { useState } from 'react';
 import { useMe } from '@/lib/session';
 
 export default function Contact() {
   const queryClient = useQueryClient();
   const me = useMe();
   const prefs = useQuery({ queryKey: ['contact'], queryFn: () => api.contactPreferences() });
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (update: Partial<ContactPreferences>) => api.saveContactPreferences(update),
     onSuccess: (data) => queryClient.setQueryData(['contact'], data),
@@ -85,6 +89,39 @@ export default function Contact() {
             on the NooDL website.
           </Text>
         ) : null}
+      </Section>
+      <Section
+        title="Notifications"
+        description="Notifications never show names, messages or anything about your health. They only say that something new is waiting."
+      >
+        <ToggleRow
+          label="Send me notifications"
+          value={p.notifications === 'generic'}
+          onChange={(on) => save.mutate({ notifications: on ? 'generic' : 'off' })}
+        />
+        {pushMessage ? <Banner title={pushMessage} /> : null}
+        <Button
+          label="Turn on for this device"
+          kind="secondary"
+          onPress={async () => {
+            try {
+              setPushMessage(
+                (await enablePushOnThisDevice()) ?? 'Notifications are on for this device.',
+              );
+            } catch (e) {
+              setPushMessage(errorMessage(e));
+            }
+          }}
+        />
+        <Button
+          label="Turn off for this device"
+          kind="ghost"
+          onPress={() =>
+            disablePushOnThisDevice().then(() =>
+              setPushMessage('Notifications are off for this device.'),
+            )
+          }
+        />
       </Section>
       <Section title="Visibility in chats">
         <Card>

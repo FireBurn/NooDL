@@ -54,6 +54,7 @@
         }
       ],
       "expo-image",
+      "expo-notifications",
       [
         "expo-camera",
         {

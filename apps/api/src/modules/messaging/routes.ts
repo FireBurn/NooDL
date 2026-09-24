@@ -132,6 +132,23 @@ function notRemoved() {
   return isNull(messages.removedAt);
 }
 
+async function notifyUnlessMuted(
+  deps: Deps,
+  conversationId: string,
+  recipientId: string,
+): Promise<void> {
+  const [member] = await deps.db
+    .select({ muted: conversationMembers.muted })
+    .from(conversationMembers)
+    .where(
+      and(
+        eq(conversationMembers.conversationId, conversationId),
+        eq(conversationMembers.userId, recipientId),
+      ),
+    );
+  if (member && !member.muted) await deps.notifier.notify(recipientId, 'message');
+}
+
 export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
   const { db, storage } = deps;
 
@@ -252,6 +269,7 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
         return reply.code(200).send(viewMessage(original, auth));
       }
       await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, id));
+      await notifyUnlessMuted(deps, id, m.otherId);
       return reply.code(201).send(viewMessage(row, auth));
     },
   );
@@ -345,6 +363,8 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
         .returning();
       await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, id));
       if (!row) throw new Error('Message insert returned no row');
+      // Held images are never announced: the recipient learns of them only inside the conversation.
+      if (row.delivery === 'delivered') await notifyUnlessMuted(deps, id, m.otherId);
       return reply.code(201).send(viewMessage(row, auth));
     },
   );

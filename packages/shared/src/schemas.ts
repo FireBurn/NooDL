@@ -131,6 +131,7 @@ export const contactPreferencesSchema = z
     explicitText: z.boolean(),
     readReceipts: z.boolean(),
     showOnlineStatus: z.boolean(),
+    notifications: z.enum(['generic', 'off']),
   })
   .partial();
 export type ContactPreferencesUpdate = z.infer<typeof contactPreferencesSchema>;

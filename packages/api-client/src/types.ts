@@ -127,6 +127,7 @@ export interface ContactPreferences {
   explicitText: boolean;
   readReceipts: boolean;
   showOnlineStatus: boolean;
+  notifications: 'generic' | 'off';
 }
 
 export interface LocationState {

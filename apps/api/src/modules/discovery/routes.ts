@@ -276,6 +276,7 @@ export function discoveryRoutes(app: FastifyInstance, deps: Deps): void {
       if (!reciprocal || (await isBlockedEitherWay(db, auth.userId, userId)))
         return { matched: false };
       const conversationId = await ensureConversation(db, auth.userId, userId, 'match');
+      await deps.notifier.notify(userId, 'match');
       return { matched: true, conversationId };
     },
   );

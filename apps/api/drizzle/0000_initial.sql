@@ -61,7 +61,8 @@ CREATE TABLE "contact_preferences" (
 	"images" text DEFAULT 'non_explicit_only' NOT NULL,
 	"explicit_text" boolean DEFAULT false NOT NULL,
 	"read_receipts" boolean DEFAULT false NOT NULL,
-	"show_online_status" boolean DEFAULT false NOT NULL
+	"show_online_status" boolean DEFAULT false NOT NULL,
+	"notifications" text DEFAULT 'generic' NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "conversation_members" (
@@ -83,6 +84,14 @@ CREATE TABLE "conversations" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_message_at" timestamp with time zone,
 	CONSTRAINT "conversations_ordered" CHECK ("conversations"."user_a" < "conversations"."user_b")
+);
+--> statement-breakpoint
+CREATE TABLE "dev_notifications" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"title" text NOT NULL,
+	"body" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "dev_outbox" (
@@ -210,6 +219,7 @@ CREATE TABLE "profiles" (
 CREATE TABLE "push_tokens" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"session_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
 	"token" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -363,6 +373,7 @@ ALTER TABLE "passes" ADD CONSTRAINT "passes_to_user_id_users_id_fk" FOREIGN KEY 
 ALTER TABLE "private_feedback" ADD CONSTRAINT "private_feedback_stage_id_encounter_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."encounter_stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "profiles" ADD CONSTRAINT "profiles_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "push_tokens" ADD CONSTRAINT "push_tokens_session_id_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."sessions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "push_tokens" ADD CONSTRAINT "push_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reports" ADD CONSTRAINT "reports_reporter_id_users_id_fk" FOREIGN KEY ("reporter_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reports" ADD CONSTRAINT "reports_subject_id_users_id_fk" FOREIGN KEY ("subject_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sanctions" ADD CONSTRAINT "sanctions_subject_id_users_id_fk" FOREIGN KEY ("subject_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -387,6 +398,8 @@ CREATE INDEX "media_owner_idx" ON "media" USING btree ("owner_id","purpose");-->
 CREATE INDEX "messages_conversation_idx" ON "messages" USING btree ("conversation_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "messages_client_id_key" ON "messages" USING btree ("sender_id","client_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "private_feedback_once" ON "private_feedback" USING btree ("stage_id","author_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "push_tokens_session_key" ON "push_tokens" USING btree ("session_id");--> statement-breakpoint
+CREATE INDEX "push_tokens_user_idx" ON "push_tokens" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "reports_queue_idx" ON "reports" USING btree ("status","priority","created_at");--> statement-breakpoint
 CREATE INDEX "reports_subject_idx" ON "reports" USING btree ("subject_id");--> statement-breakpoint
 CREATE INDEX "sanctions_subject_idx" ON "sanctions" USING btree ("subject_id");--> statement-breakpoint

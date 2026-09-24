@@ -4,6 +4,7 @@ import type { Clock } from './lib/time.js';
 import type { ImageClassifier } from './services/classifier.js';
 import type { KeyService } from './services/keys.js';
 import type { Mailer } from './services/mailer.js';
+import type { Notifier } from './services/notifier.js';
 import type { ObjectStorage } from './services/storage.js';
 
 /** Everything a route needs from the outside world, so tests can substitute any part. */
@@ -11,6 +12,7 @@ export interface Deps {
   config: Config;
   db: Database;
   mailer: Mailer;
+  notifier: Notifier;
   storage: ObjectStorage;
   keys: KeyService;
   classifier: ImageClassifier;

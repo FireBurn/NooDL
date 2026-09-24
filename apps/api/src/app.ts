@@ -12,6 +12,7 @@ import { devRoutes } from './modules/dev/routes.js';
 import { discoveryRoutes } from './modules/discovery/routes.js';
 import { encounterRoutes } from './modules/encounters/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { notificationRoutes } from './modules/notifications/routes.js';
 import { mediaRoutes } from './modules/media/routes.js';
 import { chatRequestRoutes } from './modules/messaging/requests.js';
 import { conversationRoutes } from './modules/messaging/routes.js';
@@ -130,6 +131,7 @@ export async function buildApp(deps: Deps, options: BuildOptions = {}): Promise<
   conversationRoutes(app, deps);
   encounterRoutes(app, deps);
   healthRoutes(app, deps);
+  notificationRoutes(app, deps);
   reportRoutes(app, deps);
   staffRoutes(app, deps);
   verificationRoutes(app, deps);

@@ -14,6 +14,7 @@ import type { ClassifierVerdict, StaffRole } from '@noodl/shared';
 import type { ImageClassifier } from '../services/classifier.js';
 import { LocalKeyService } from '../services/keys.js';
 import { DevOutboxMailer } from '../services/mailer.js';
+import { DevPushProvider, PushNotifier } from '../services/notifier.js';
 import { MemoryStorage } from '../services/storage.js';
 
 export class FakeClassifier implements ImageClassifier {
@@ -73,6 +74,9 @@ export async function createHarness(options: { rateLimit?: boolean } = {}): Prom
     config,
     db: handle.db,
     mailer: new DevOutboxMailer(handle.db),
+    notifier: new PushNotifier(handle.db, new DevPushProvider(handle.db), (error) => {
+      throw error;
+    }),
     storage,
     keys: new LocalKeyService(config.keyEncryptionKey),
     classifier,
