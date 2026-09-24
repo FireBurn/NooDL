@@ -12,7 +12,8 @@
     "export:web": "expo export --platform web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "tour": "node scripts/visual-tour.mjs screenshots"
+    "tour": "node scripts/visual-tour.mjs screenshots",
+    "build:android": "scripts/build-android.sh"
   },
   "dependencies": {
     "@expo-google-fonts/atkinson-hyperlegible-next": "0.4.1",
