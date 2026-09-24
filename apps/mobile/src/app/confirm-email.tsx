@@ -6,11 +6,11 @@ import { Banner, Screen } from '@/components/Layout';
 import { Text } from '@/components/Text';
 import { api, errorMessage } from '@/lib/api';
 import { useSignOut } from '@/lib/session';
-import { tokenFromLink } from '@/lib/links';
+import { clearLinkToken, useLinkToken } from '@/lib/links';
 
 export default function ConfirmEmail() {
   const params = useLocalSearchParams<{ token?: string }>();
-  const [token] = useState(() => tokenFromLink(params));
+  const token = useLinkToken(params);
   const [state, setState] = useState<'waiting' | 'confirming' | 'confirmed' | 'error'>(
     token ? 'confirming' : 'waiting',
   );
@@ -20,13 +20,16 @@ export default function ConfirmEmail() {
 
   useEffect(() => {
     if (!token) return;
+    setState('confirming');
     api
       .confirmEmail(token)
       .then(async () => {
+        clearLinkToken();
+        await queryClient.refetchQueries({ queryKey: ['me'] });
         setState('confirmed');
-        await queryClient.invalidateQueries({ queryKey: ['me'] });
       })
       .catch((e: unknown) => {
+        clearLinkToken();
         setState('error');
         setMessage(errorMessage(e));
       });

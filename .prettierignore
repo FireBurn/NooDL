@@ -8,3 +8,7 @@ web-build
 package-lock.json
 apps/api/drizzle/meta
 *.svg
+dist-*
+test-results
+playwright-report
+apps/mobile/android

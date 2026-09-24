@@ -5,11 +5,11 @@ import { Banner, Screen } from '@/components/Layout';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import { api, errorMessage } from '@/lib/api';
-import { tokenFromLink } from '@/lib/links';
+import { clearLinkToken, useLinkToken } from '@/lib/links';
 
 export default function ResetPassword() {
   const params = useLocalSearchParams<{ token?: string }>();
-  const [token] = useState(() => tokenFromLink(params));
+  const token = useLinkToken(params);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,6 +17,7 @@ export default function ResetPassword() {
     setBusy(true);
     try {
       await api.resetPassword(token, password);
+      clearLinkToken();
       router.replace('/sign-in');
     } catch (e) {
       setError(errorMessage(e));

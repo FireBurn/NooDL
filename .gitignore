@@ -36,3 +36,6 @@ npm-debug.log*
 # Visual review output
 apps/mobile/screenshots/
 apps/admin/screenshots/
+apps/mobile/dist-e2e/
+apps/mobile/test-results/
+apps/mobile/playwright-report/

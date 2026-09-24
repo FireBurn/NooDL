@@ -31,6 +31,8 @@ export function Text({ variant = 'body', muted, colour, align, style, ...rest }:
   return (
     <RNText
       accessibilityRole={isHeading ? 'header' : undefined}
+      // The navigation header is the page's level-1 heading, so in-page titles start at level 2.
+      aria-level={variant === 'heading' ? 3 : isHeading ? 2 : undefined}
       maxFontSizeMultiplier={isHeading ? 2 : 3}
       style={[
         base[variant],

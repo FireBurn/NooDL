@@ -7,6 +7,11 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-*/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
+      '**/android/**',
+      '**/ios/**',
       '**/build/**',
       '**/coverage/**',
       '**/.expo/**',
