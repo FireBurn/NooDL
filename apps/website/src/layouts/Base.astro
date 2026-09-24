@@ -1,0 +1,66 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+const { title, description, path } = Astro.props;
+const nav = [
+  { href: '/how-it-works', label: 'How it works' },
+  { href: '/safety', label: 'Safety and consent' },
+  { href: '/verification', label: 'Verification' },
+  { href: '/community-standards', label: 'Community standards' },
+];
+const footer = [
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/child-safety', label: 'Child safety' },
+  { href: '/support', label: 'Support' },
+  { href: '/security', label: 'Security' },
+];
+const fullTitle = path === '/' ? 'NooDL: friends, dates and more, on your terms' : `${title} · NooDL`;
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/social-card.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#2A1638" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site">
+      <div class="wrap">
+        <a class="logo" href="/" aria-label="NooDL home">
+          <img class="light" src="/wordmark-light.svg" alt="" width="124" height="40" />
+          <img class="dark" src="/wordmark-dark.svg" alt="" width="124" height="40" />
+        </a>
+        <nav aria-label="Main">
+          {nav.map((n) => <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer class="site">
+      <div class="wrap">
+        <nav aria-label="Footer">{footer.map((n) => <a href={n.href}>{n.label}</a>)}</nav>
+        <p>NooDL is for adults aged 18 and over. It is not open to the public yet.</p>
+        <p>NooDL is free software under the GNU Affero General Public License version 3.</p>
+      </div>
+    </footer>
+  </body>
+</html>

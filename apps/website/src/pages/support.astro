@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { HEALTH_SERVICES } from '@noodl/shared';
+---
+
+<Base title="Support" path="/support" description="Getting help with NooDL.">
+  <div class="prose">
+    <h1>Support</h1>
+    <p>NooDL is not open to the public yet. Support contact details will be published here before it opens.</p>
+    <p>In the app, you can report someone, block them, appeal a decision, download your data or delete your account at any time.</p>
+    <h2>Sexual health services</h2>
+    {
+      Object.entries(HEALTH_SERVICES).map(([country, services]) => (
+        <>
+          <h3>{country === 'GB' ? 'United Kingdom' : country === 'IE' ? 'Ireland' : country}</h3>
+          <ul>
+            {services.map((s) => (
+              <li>
+                <a href={s.url} rel="noopener">{s.name}</a>: {s.description}
+              </li>
+            ))}
+          </ul>
+        </>
+      ))
+    }
+    <p>If you are in immediate danger, contact the emergency services.</p>
+  </div>
+</Base>

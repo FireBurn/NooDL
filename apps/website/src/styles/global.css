@@ -1,0 +1,233 @@
+/* Fonts are self-hosted (SIL Open Font License, see /fonts) so visitors' browsers never contact a third party. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fonts/AtkinsonHyperlegibleNext_400Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fonts/AtkinsonHyperlegibleNext_700Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/BricolageGrotesque_600SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/BricolageGrotesque_800ExtraBold.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: #fff6ea;
+  --surface: #ffffff;
+  --surface-alt: #f4e9da;
+  --border: #e3d5c3;
+  --text: #2a1638;
+  --muted: #5e4a6b;
+  --primary: #2a1638;
+  --on-primary: #fff6ea;
+  --accent: #ffc94d;
+  --focus: #ff7a59;
+  --radius: 22px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a0f24;
+    --surface: #2a1638;
+    --surface-alt: #3a2449;
+    --border: #4a3459;
+    --text: #f3e9ff;
+    --muted: #b9a7c9;
+    --primary: #ffc94d;
+    --on-primary: #1a0f24;
+    --focus: #ffc94d;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  font-size: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  line-height: 1.15;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 800;
+  margin: 0 0 0.5em;
+}
+h2 {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 600;
+  margin: 1.6em 0 0.5em;
+}
+h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 1.2em 0 0.3em;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.wrap {
+  width: min(100% - 32px, 1040px);
+  margin-inline: auto;
+}
+.prose {
+  max-width: 68ch;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 16px;
+  top: 16px;
+  background: var(--surface);
+  padding: 12px 16px;
+  z-index: 10;
+}
+header.site {
+  padding: 20px 0;
+}
+header.site .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+header.site nav {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+header.site nav a {
+  text-decoration: none;
+  font-weight: 700;
+  padding: 10px 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+header.site nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+}
+.logo img {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+.logo .dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  .logo .light {
+    display: none;
+  }
+  .logo .dark {
+    display: block;
+  }
+}
+.hero {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  padding: 40px 0 24px;
+}
+@media (min-width: 820px) {
+  .hero {
+    grid-template-columns: 1.1fr 1fr;
+  }
+}
+.lead {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin: 24px 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.card h3 {
+  margin-top: 0;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.notice {
+  background: var(--surface-alt);
+  border-left: 4px solid var(--accent);
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin: 24px 0;
+}
+footer.site {
+  margin-top: 64px;
+  padding: 32px 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+footer.site nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+}
+footer.site a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

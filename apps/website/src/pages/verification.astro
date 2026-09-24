@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import { BADGE_DESCRIPTIONS, BADGE_LABELS, VERIFICATION_CHECKS } from '@noodl/shared';
+---
+
+<Base title="Verification" path="/verification" description="What NooDL's verification badges mean, and how check photos and documents are protected.">
+  <div class="prose">
+    <h1>Verification</h1>
+    <p>NooDL runs its own checks. A person reviews each one. The process is still being assessed, independently, before any real person's documents are used.</p>
+    <h2>What each badge means</h2>
+    <dl>
+      {
+        VERIFICATION_CHECKS.map((c) => (
+          <>
+            <dt><strong>{BADGE_LABELS[c]}</strong></dt>
+            <dd>{BADGE_DESCRIPTIONS[c]}</dd>
+          </>
+        ))
+      }
+    </dl>
+    <p>Badges show the date of the check. A badge is not a promise that someone is safe.</p>
+    <h2>How your check photos and documents are protected</h2>
+    <ul>
+      <li>They are encrypted and stored separately from profiles and messages.</li>
+      <li>Only the reviewer assigned to your check can open them, and every view is recorded.</li>
+      <li>They are never shown on your profile, used for matching, used to train software or used for advertising.</li>
+      <li>They are deleted after the review. The current plan is 30 days after a decision; this is still being confirmed.</li>
+    </ul>
+    <h2>If the usual checks do not work for you</h2>
+    <p>You can ask for an assisted check, for example a video call with captions, more time, or help from someone you trust. It gives exactly the same result.</p>
+  </div>
+</Base>

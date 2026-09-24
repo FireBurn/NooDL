@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import Draft from '../components/Draft.astro';
+---
+
+<Base title="Privacy" path="/privacy" description="What NooDL collects, why, how long it is kept, and your rights.">
+  <div class="prose">
+    <h1>Privacy</h1>
+    <Draft />
+    <h2>The short version</h2>
+    <ul>
+      <li>We collect what is needed to run NooDL safely, and nothing to sell.</li>
+      <li>Your health, sexuality, encounters, identity checks and location are never used for advertising or shared with data brokers.</li>
+      <li>You choose who sees each part of your profile.</li>
+      <li>You can download all your data and delete your account from the app.</li>
+    </ul>
+    <h2>What we hold</h2>
+    <h3>Account</h3>
+    <p>Email, a securely hashed password, date of birth (private; only your age is shown), country and signed-in devices.</p>
+    <h3>Profile</h3>
+    <p>Nickname, what you are looking for, and anything optional you add, each with the visibility you choose. Gender, sexuality and ethnicity are optional and sensitive; ethnicity is never used to rank or hide anyone.</p>
+    <h3>Location</h3>
+    <p>Only if you share it, and only as an area of roughly 5 km. We never store your exact position.</p>
+    <h3>Verification</h3>
+    <p>Check photos and documents, encrypted and deleted after review. We keep only the result and date.</p>
+    <h3>Messages and images</h3>
+    <p>Stored encrypted on our servers so that consent rules can be applied and reports can be investigated. Messages are not end-to-end encrypted, and we do not claim they are.</p>
+    <h3>Reports and safety</h3>
+    <p>Reports, copies of reported messages and moderation decisions, kept for a limited period.</p>
+    <h3>Health reminders</h3>
+    <p>Only if you set one up. Seen by no one else.</p>
+    <h2>Your rights</h2>
+    <p>You can access, correct, download and delete your data, and withdraw optional consents, from the app. Deleting your account closes it immediately and erases it within 7 days, except where the law requires us to keep something, such as evidence for a serious safety report.</p>
+    <p>A full privacy notice, including the legal bases and retention periods, will be published before NooDL opens.</p>
+  </div>
+</Base>
