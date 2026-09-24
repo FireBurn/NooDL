@@ -114,3 +114,41 @@ describe('production configuration', () => {
     );
   });
 });
+
+describe('KMS key service', () => {
+  it('wraps and unwraps data keys through KMS with an encryption context, and envelope encryption works on top', async () => {
+    const { KmsKeyService, encryptObject, decryptObject } = await import('./keys.js');
+    const seen: { name: string; context: unknown }[] = [];
+    const client = {
+      // A reversible stand-in for KMS: XOR with a fixed byte.
+      send: async (command: {
+        constructor: { name: string };
+        input: { Plaintext?: Uint8Array; CiphertextBlob?: Uint8Array; EncryptionContext?: unknown };
+      }) => {
+        seen.push({ name: command.constructor.name, context: command.input.EncryptionContext });
+        const data = command.input.Plaintext ?? command.input.CiphertextBlob ?? new Uint8Array();
+        const out = Uint8Array.from(data, (b) => b ^ 0x5a);
+        return command.constructor.name === 'EncryptCommand'
+          ? { CiphertextBlob: out }
+          : { Plaintext: out };
+      },
+    };
+    const keys = new KmsKeyService(client as never, 'arn:aws:kms:eu-west-2:000000000000:key/test');
+    const { ciphertext, wrappedKey } = await encryptObject(
+      keys,
+      Buffer.from('evidence bytes'),
+      'evidence:1',
+    );
+    expect(wrappedKey.startsWith('kms1.')).toBe(true);
+    expect((await decryptObject(keys, ciphertext, wrappedKey, 'evidence:1')).toString()).toBe(
+      'evidence bytes',
+    );
+    expect(seen.map((s) => s.name)).toEqual(['EncryptCommand', 'DecryptCommand']);
+    expect(
+      seen.every(
+        (s) => JSON.stringify(s.context) === JSON.stringify({ purpose: 'noodl-data-key' }),
+      ),
+    ).toBe(true);
+    await expect(decryptObject(keys, ciphertext, wrappedKey, 'evidence:2')).rejects.toThrow();
+  });
+});

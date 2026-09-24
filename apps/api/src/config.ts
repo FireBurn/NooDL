@@ -40,6 +40,8 @@ const envSchema = z.object({
   EXPO_ACCESS_TOKEN: z.string().optional(),
   /** Unreleased features switched on for development and tests only, for example `encounter_diary`. Refused in production. */
   PREVIEW_FEATURES: z.string().default(''),
+  /** AWS KMS key ID or ARN for wrapping data keys. Unset: the local KEY_ENCRYPTION_KEY is used. */
+  KMS_KEY_ID: z.string().optional(),
   /** Where rate-limit counters live: `memory` for one instance, `postgres` for several. */
   RATE_LIMIT_STORE: z.enum(['memory', 'postgres']).default('memory'),
   /** Bearer token for /metrics. Unset: the endpoint does not exist. */
@@ -69,6 +71,7 @@ export interface Config {
   metricsToken: string | undefined;
   rateLimitStore: 'memory' | 'postgres';
   previewFeatures: string[];
+  kmsKeyId: string | undefined;
   smtpUrl: string | undefined;
   mailFrom: string;
   s3: {
@@ -140,6 +143,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webauthnRpId: e.WEBAUTHN_RP_ID,
     metricsToken: e.METRICS_TOKEN,
     rateLimitStore: e.RATE_LIMIT_STORE,
+    kmsKeyId: e.KMS_KEY_ID,
     previewFeatures: e.PREVIEW_FEATURES.split(',')
       .map((f) => f.trim())
       .filter(Boolean),

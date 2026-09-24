@@ -7,7 +7,8 @@ import { systemClock } from './lib/time.js';
 import { NoClassifier, NoTextClassifier } from './services/classifier.js';
 import { LocalEventBus } from './services/events.js';
 import { NoAssessor } from './services/assessor.js';
-import { LocalKeyService } from './services/keys.js';
+import { KMSClient } from '@aws-sdk/client-kms';
+import { KmsKeyService, LocalKeyService } from './services/keys.js';
 import { DevOutboxMailer, SmtpMailer, type Mailer } from './services/mailer.js';
 import {
   DevPushProvider,
@@ -59,8 +60,13 @@ export function runtimeDeps(config: Config, handle: DatabaseHandle): Deps {
       process.stderr.write(`push delivery failed: ${(error as Error).message}\n`),
     ),
     storage,
-    // The key-encryption key comes from configuration; a KMS-backed KeyService should replace this before launch.
-    keys: new LocalKeyService(config.keyEncryptionKey),
+    // KMS when configured; otherwise the key-encryption key from configuration (development, or production before a KMS exists).
+    keys: config.kmsKeyId
+      ? new KmsKeyService(
+          new KMSClient({ region: config.s3?.region ?? 'eu-west-2' }),
+          config.kmsKeyId,
+        )
+      : new LocalKeyService(config.keyEncryptionKey),
     classifier: new NoClassifier(),
     assessor: new NoAssessor(),
     textClassifier: new NoTextClassifier(),
