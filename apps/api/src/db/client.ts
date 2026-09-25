@@ -19,7 +19,9 @@ export interface DatabaseHandle {
   close(): Promise<void>;
 }
 
-const MIGRATIONS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../drizzle');
+/** Migrations sit beside the source tree; bundled builds set MIGRATIONS_DIR instead. */
+const MIGRATIONS_DIR =
+  process.env.MIGRATIONS_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../drizzle');
 
 export function openDatabase(options: {
   databaseUrl?: string | undefined;
