@@ -85,7 +85,8 @@
           "cameraPermission": "NooDL uses the camera if you choose to take a photo.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true
