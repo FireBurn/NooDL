@@ -20,8 +20,10 @@ export const FEATURES = [
   'exposure_notifications',
   // Needs a separate risk review before release (AGENTS.md); enabled nowhere.
   'encounter_diary',
-  // Best guess pending Mike (DECISIONS.md Q1); enabled nowhere until confirmed.
+  // Confirmed by Mike on 26 September 2026 (DECISIONS.md Q1).
   'vouches',
+  /** Opting in to intimate images or sexual messages on this platform (Apple 1.2: only on the website for iOS). */
+  'sexual_content_opt_in',
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
@@ -40,16 +42,25 @@ export interface CountryRules {
 export const GLOBAL_MINIMUM_AGE = 18;
 
 /**
- * Store builds never carry intimate media or explicit text (Apple 1.1.4,
- * Google Play sexual content policy, checked 24 September 2026).
+ * Platform rules for sexual content (Mike, 26 September 2026; policies checked
+ * the same day and to be rechecked before submission):
+ * - Google Play allows incidental sexual user content hidden behind at least
+ *   two user actions, so Android may opt in, send and view.
+ * - Apple 1.2 allows such content hidden by default and switched on only on
+ *   the website, so iOS may send and view where the recipient opted in on the
+ *   web, but may not opt in itself.
+ * Either way content stays in private chats with per-conversation consent and
+ * arrives blurred until tapped; never in profiles, requests or notifications.
  */
-const STORE_FEATURES: readonly Feature[] = ['nearby_discovery', 'health_reminders'];
-const WEB_FEATURES: readonly Feature[] = [
+const IOS_FEATURES: readonly Feature[] = [
   'nearby_discovery',
   'health_reminders',
   'intimate_media',
   'explicit_text',
+  'vouches',
 ];
+const ANDROID_FEATURES: readonly Feature[] = [...IOS_FEATURES, 'sexual_content_opt_in'];
+const WEB_FEATURES: readonly Feature[] = [...ANDROID_FEATURES];
 
 const COUNTRY_LIST: readonly CountryRules[] = [
   {
@@ -58,7 +69,7 @@ const COUNTRY_LIST: readonly CountryRules[] = [
     status: 'development',
     minimumAge: 18,
     emergencyNumber: '999',
-    features: { ios: STORE_FEATURES, android: STORE_FEATURES, web: WEB_FEATURES },
+    features: { ios: IOS_FEATURES, android: ANDROID_FEATURES, web: WEB_FEATURES },
     notes: 'Online Safety Act age assurance and UK GDPR assessment required before live status.',
   },
   {
@@ -67,7 +78,7 @@ const COUNTRY_LIST: readonly CountryRules[] = [
     status: 'development',
     minimumAge: 18,
     emergencyNumber: '112',
-    features: { ios: STORE_FEATURES, android: STORE_FEATURES, web: WEB_FEATURES },
+    features: { ios: IOS_FEATURES, android: ANDROID_FEATURES, web: WEB_FEATURES },
     notes: 'GDPR and Online Safety and Media Regulation Act assessment required.',
   },
 ];

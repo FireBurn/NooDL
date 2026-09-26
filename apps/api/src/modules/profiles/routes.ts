@@ -235,13 +235,13 @@ export function profileRoutes(app: FastifyInstance, deps: Deps): void {
     // Opting in to sexual content happens only where that feature is enabled for this country and platform.
     if (
       update.explicitText === true &&
-      !featureEnabled(deps.config, auth.country, auth.platform, 'explicit_text')
+      !featureEnabled(deps.config, auth.country, auth.platform, 'sexual_content_opt_in')
     ) {
       throw errors.unavailable('not_available_here', 'This setting is not available here.');
     }
     if (
       update.images === 'including_intimate' &&
-      !featureEnabled(deps.config, auth.country, auth.platform, 'intimate_media')
+      !featureEnabled(deps.config, auth.country, auth.platform, 'sexual_content_opt_in')
     ) {
       throw errors.unavailable('not_available_here', 'This setting is not available here.');
     }

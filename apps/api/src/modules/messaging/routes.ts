@@ -97,6 +97,8 @@ interface MessageView {
   notDelivered?: boolean;
   /** Recipient-side: an intimate image that this platform cannot show. */
   availableOnWeb?: boolean;
+  /** Delivered with the recipient's consent; shown blurred until tapped. */
+  intimate?: boolean;
   withheldReason?: string;
 }
 
@@ -140,7 +142,13 @@ export function viewMessage(
   ) {
     return { ...base, kind: 'image', availableOnWeb: true };
   }
-  return { ...base, kind: 'image', ...(row.mediaId ? { mediaId: row.mediaId } : {}) };
+  // Intimate images are flagged so every client blurs them until the person taps to view.
+  return {
+    ...base,
+    kind: 'image',
+    ...(row.mediaId ? { mediaId: row.mediaId } : {}),
+    ...(row.intimate ? { intimate: true } : {}),
+  };
 }
 
 /**
@@ -470,8 +478,8 @@ export function conversationRoutes(app: FastifyInstance, deps: Deps): void {
     const { granted } = parse(z.object({ granted: z.boolean() }), request.body);
     const m = await membershipFor(db, id, auth.userId);
     if (granted) {
-      // Opting in happens only where intimate media is enabled for this person's country and platform (decision D8).
-      if (!featureEnabled(deps.config, auth.country, auth.platform, 'intimate_media')) {
+      // Opting in is possible only where the platform allows it (not iOS; Apple 1.2) and the country is enabled (decision D8).
+      if (!featureEnabled(deps.config, auth.country, auth.platform, 'sexual_content_opt_in')) {
         throw errors.unavailable('not_available_here', 'This setting is not available here.');
       }
       const [prefs] = await db

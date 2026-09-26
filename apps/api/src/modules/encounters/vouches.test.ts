@@ -35,12 +35,12 @@ async function metFriends(subject?: Awaited<ReturnType<typeof member>>, intents 
   return { a, b, id };
 }
 
-describe('vouches (best guess, switched off by default)', () => {
-  it('are switched off in the normal configuration', async () => {
+describe('vouches', () => {
+  it('are available in the normal configuration (confirmed by Mike)', async () => {
     const { a, id } = await metFriends();
     expect(
       (await a.request('POST', `/v1/conversations/${id}/vouches`, { kind: 'kind' })).statusCode,
-    ).toBe(451);
+    ).toBe(201);
   });
 
   it('are only for friendship or chat connections after a mutually confirmed meeting', async () => {

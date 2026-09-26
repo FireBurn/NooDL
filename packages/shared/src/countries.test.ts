@@ -25,11 +25,18 @@ describe('country matrix', () => {
     expect(isCountryOpen('GB', false)).toBe(false);
   });
 
-  it('keeps intimate media and explicit text out of store builds', () => {
+  it('never lets iOS opt in to sexual content (Apple 1.2), while Android and the web may', () => {
     for (const country of listCountries()) {
-      for (const platform of ['ios', 'android'] as const) {
-        expect(isFeatureEnabled(country.code, platform, 'intimate_media')).toBe(false);
-        expect(isFeatureEnabled(country.code, platform, 'explicit_text')).toBe(false);
+      expect(isFeatureEnabled(country.code, 'ios', 'sexual_content_opt_in')).toBe(false);
+      expect(isFeatureEnabled(country.code, 'android', 'sexual_content_opt_in')).toBe(true);
+      expect(isFeatureEnabled(country.code, 'web', 'sexual_content_opt_in')).toBe(true);
+    }
+  });
+
+  it('lets every platform show intimate images that were consented to', () => {
+    for (const country of listCountries()) {
+      for (const platform of ['ios', 'android', 'web'] as const) {
+        expect(isFeatureEnabled(country.code, platform, 'intimate_media')).toBe(true);
       }
     }
   });

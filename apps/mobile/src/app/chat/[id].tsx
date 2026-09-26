@@ -35,6 +35,8 @@ function Bubble({
   onReveal: (id: string) => void;
 }) {
   const t = useTheme();
+  // Intimate images stay blurred until the recipient chooses to look (Google Play: hidden by default).
+  const [revealed, setRevealed] = useState(false);
   const mine = m.mine;
   const bg = mine ? t.colours.primary : t.colours.surface;
   const fg = mine ? t.colours.onPrimary : t.colours.text;
@@ -66,6 +68,29 @@ function Bubble({
       <Text variant="small" colour={fg}>
         This image can only be viewed on the NooDL website.
       </Text>
+    );
+  } else if (m.kind === 'image' && m.intimate && !m.mine && !revealed) {
+    content = (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Intimate image, hidden. Tap to view"
+        onPress={() => setRevealed(true)}
+        style={{
+          width: 200,
+          height: 200,
+          borderRadius: 16,
+          backgroundColor: t.colours.surfaceAlt,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          padding: 12,
+        }}
+      >
+        <Icon name="eyeOff" colour={t.colours.text} />
+        <Text variant="small" align="center">
+          Intimate image. Tap to view.
+        </Text>
+      </Pressable>
     );
   } else if (m.kind === 'image') {
     content = (
@@ -215,7 +240,9 @@ export default function Chat() {
   const listRef = useRef<FlatList<Message>>(null);
   const convo = useMemo(() => list.data?.conversations.find((c) => c.id === id), [list.data, id]);
   const otherName = convo?.other.nickname ?? 'Them';
+  // Sending and viewing follow `intimate_media`; opting in follows `sexual_content_opt_in` (never on iOS).
   const intimateAvailable = Boolean(me.data?.features.intimate_media);
+  const canOptIn = Boolean(me.data?.features.sexual_content_opt_in);
 
   useEffect(() => {
     api.markRead(id).catch(() => undefined);
@@ -310,7 +337,7 @@ export default function Chat() {
                       }
                     />
                   ) : null}
-                  {intimateAvailable ? (
+                  {canOptIn ? (
                     <Card>
                       <ToggleRow
                         label="Allow intimate images in this chat"

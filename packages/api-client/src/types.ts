@@ -161,6 +161,8 @@ export interface Message {
   mediaId?: string;
   notDelivered?: boolean;
   availableOnWeb?: boolean;
+  /** Delivered with consent; shown blurred until tapped. */
+  intimate?: boolean;
   withheldReason?: string;
 }
 

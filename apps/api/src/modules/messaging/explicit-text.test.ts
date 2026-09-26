@@ -17,7 +17,7 @@ const flagAll = () => {
   h.deps.textClassifier = { name: 'test', classify: async () => 'explicit' as const };
 };
 
-async function pair(intents: string[], platform: 'android' | 'web' = 'android') {
+async function pair(intents: string[], platform: 'android' | 'ios' | 'web' = 'android') {
   const a = await member(h, { intents, platform });
   const b = await member(h, { intents, platform });
   await a.request('POST', '/v1/likes', { userId: b.userId });
@@ -71,8 +71,8 @@ describe('explicit text', () => {
     ).toBe('withheld');
   });
 
-  it('cannot be allowed from a store app', async () => {
-    const { b } = await pair(['hookups']);
+  it('cannot be allowed from iOS, only from Android or the web', async () => {
+    const { b } = await pair(['hookups'], 'ios');
     expect(
       (await b.request('PUT', '/v1/preferences/contact', { explicitText: true })).statusCode,
     ).toBe(451);
@@ -80,6 +80,10 @@ describe('explicit text', () => {
       (await b.request('PUT', '/v1/preferences/contact', { images: 'including_intimate' }))
         .statusCode,
     ).toBe(451);
+    const { b: android } = await pair(['hookups']);
+    expect(
+      (await android.request('PUT', '/v1/preferences/contact', { explicitText: true })).statusCode,
+    ).toBe(200);
   });
 
   it('cannot be revealed by the sender or by outsiders', async () => {

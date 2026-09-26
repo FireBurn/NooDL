@@ -30,7 +30,7 @@ export default function Contact() {
       />
     );
   const p = prefs.data;
-  const intimateAvailable = Boolean(me.data?.features.intimate_media);
+  const intimateAvailable = Boolean(me.data?.features.sexual_content_opt_in);
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Messages and contact' }} />
@@ -91,8 +91,8 @@ export default function Contact() {
         />
         {!intimateAvailable ? (
           <Text variant="small" muted>
-            Intimate images are not available in this app. Where the law allows, they can be enabled
-            on the NooDL website.
+            To allow intimate images, turn this on in your settings on the NooDL website. Once it is
+            on, you can see them in this app, blurred until you tap.
           </Text>
         ) : null}
       </Section>
@@ -100,7 +100,7 @@ export default function Contact() {
         title="Sexual messages"
         description="If NooDL's checks think a message is sexual and you have not allowed that, it is held back and you choose whether to see it. Friendship-only connections always hold them."
       >
-        {me.data?.features.explicit_text || p.explicitText ? (
+        {me.data?.features.sexual_content_opt_in || p.explicitText ? (
           <ToggleRow
             label="Allow sexual messages"
             value={p.explicitText}
@@ -108,8 +108,7 @@ export default function Contact() {
           />
         ) : (
           <Text variant="small" muted>
-            Sexual messages are always held back in this app. Where the law allows, you can change
-            this on the NooDL website.
+            To allow sexual messages, turn this on in your settings on the NooDL website.
           </Text>
         )}
       </Section>

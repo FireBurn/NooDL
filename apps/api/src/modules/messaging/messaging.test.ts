@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { messages, verificationChecks } from '../../db/schema.js';
+import { messages, verificationChecks, users } from '../../db/schema.js';
 import { createHarness, member, upload, type Client, type Harness } from '../../test/harness.js';
 
 let h: Harness;
@@ -327,21 +327,24 @@ describe('image consent enforcement', () => {
     ).toHaveLength(0);
   });
 
-  it('does not let store-app users send or opt in to intimate images', async () => {
-    const { a, b, conversationId } = await matched();
-    const send = await upload(
-      h,
-      a,
-      `/v1/conversations/${conversationId}/images`,
-      await testImage(),
-      { explicit: 'true' },
-    );
-    expect(send.statusCode).toBe(451);
-    await b.request('PUT', '/v1/preferences/contact', { images: 'including_intimate' });
-    const consent = await b.request('PUT', `/v1/conversations/${conversationId}/intimate-consent`, {
-      granted: true,
-    });
-    expect(consent.statusCode).toBe(451);
+  it('lets Android opt in to intimate images but never iOS (Apple 1.2)', async () => {
+    const { b, conversationId } = await matched();
+    expect(
+      (await b.request('PUT', '/v1/preferences/contact', { images: 'including_intimate' }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await b.request('PUT', `/v1/conversations/${conversationId}/intimate-consent`, {
+          granted: true,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const ios = await member(h, { intents: ['dates', 'hookups'], platform: 'ios' });
+    expect(
+      (await ios.request('PUT', '/v1/preferences/contact', { images: 'including_intimate' }))
+        .statusCode,
+    ).toBe(451);
   });
 
   it('delivers intimate images only after the recipient opts in for this conversation, and stops after withdrawal', async () => {
@@ -375,7 +378,7 @@ describe('image consent enforcement', () => {
     expect((await mediaUrl(b, sent.json().mediaId)).statusCode).toBe(200);
   });
 
-  it('does not show intimate images in store apps, even to someone who consented on the web', async () => {
+  it('shows consented intimate images on iOS, flagged so the app blurs them', async () => {
     const { a, b, conversationId } = await matched({ aPlatform: 'web', bPlatform: 'web' });
     await b.request('PUT', '/v1/preferences/contact', { images: 'including_intimate' });
     await b.request('PUT', `/v1/conversations/${conversationId}/intimate-consent`, {
@@ -389,31 +392,25 @@ describe('image consent enforcement', () => {
       { explicit: 'true' },
     );
     const mediaId = sent.json().mediaId as string;
+    const [row] = await h.deps.db.select().from(users).where(eq(users.id, b.userId));
     const login = await h.app.inject({
       method: 'POST',
       url: '/v1/auth/login',
-      headers: { 'x-noodl-platform': 'android' },
-      payload: {
-        email: (
-          await h.deps.db.query.users.findFirst({ where: (u, { eq: e }) => e(u.id, b.userId) })
-        )?.email,
-        password: 'correct horse battery staple',
-      },
+      headers: { 'x-noodl-platform': 'ios' },
+      payload: { email: row?.email, password: 'correct horse battery staple' },
     });
-    const androidB = {
-      ...b,
-      platform: 'android' as const,
-      request: (m: string, u: string) =>
-        h.app.inject({
-          method: m as 'GET',
-          url: u,
-          headers: { authorization: `Bearer ${login.json().token}`, 'x-noodl-platform': 'android' },
-        }),
-    };
-    const seen = await androidB.request('GET', `/v1/conversations/${conversationId}/messages`);
-    expect(seen.body).not.toContain(mediaId);
-    expect(seen.json().messages.at(-1).availableOnWeb).toBe(true);
-    expect((await androidB.request('GET', `/v1/media/${mediaId}/url`)).statusCode).toBe(404);
+    const headers = { authorization: `Bearer ${login.json().token}`, 'x-noodl-platform': 'ios' };
+    const seen = await h.app.inject({
+      method: 'GET',
+      url: `/v1/conversations/${conversationId}/messages`,
+      headers,
+    });
+    const image = seen.json().messages.at(-1);
+    expect(image.intimate).toBe(true);
+    expect(image.mediaId).toBe(mediaId);
+    expect(
+      (await h.app.inject({ method: 'GET', url: `/v1/media/${mediaId}/url`, headers })).statusCode,
+    ).toBe(200);
   });
 
   it('never allows intimate consent in a friendship or chat only connection', async () => {
