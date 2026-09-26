@@ -102,6 +102,9 @@ describe('production configuration', () => {
     S3_BUCKET_MESSAGES: 'm',
     S3_BUCKET_EVIDENCE: 'e',
     PUSH_PROVIDER: 'none',
+    WEB_APP_URL: 'https://app.noodl.fireburn.co.uk',
+    WEB_ORIGINS: 'https://app.noodl.fireburn.co.uk,https://staff.noodl.fireburn.co.uk',
+    WEBAUTHN_RP_ID: 'noodl.fireburn.co.uk',
   };
   it('starts only with real mail, storage and push settings', () => {
     expect(() => loadConfig(base)).not.toThrow();
@@ -112,6 +115,12 @@ describe('production configuration', () => {
     expect(() => loadConfig({ ...base, PREVIEW_FEATURES: 'encounter_diary' })).toThrow(
       /PREVIEW_FEATURES/,
     );
+  });
+  it('refuses development web origins and a mismatched passkey domain', () => {
+    expect(() => loadConfig({ ...base, WEBAUTHN_RP_ID: undefined })).toThrow(/WEBAUTHN_RP_ID/);
+    expect(() => loadConfig({ ...base, WEBAUTHN_RP_ID: 'example.com' })).toThrow(/WEBAUTHN_RP_ID/);
+    expect(() => loadConfig({ ...base, WEB_ORIGINS: 'http://localhost:8081' })).toThrow(/HTTPS/);
+    expect(() => loadConfig({ ...base, WEB_APP_URL: undefined })).toThrow(/HTTPS/);
   });
 });
 

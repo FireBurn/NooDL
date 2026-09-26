@@ -89,6 +89,22 @@ export interface Config {
 const DEVELOPMENT_KEY = Buffer.alloc(32, 7);
 const DEVELOPMENT_MEDIA_SECRET = Buffer.alloc(32, 9);
 
+/**
+ * The web app, staff console and passkeys must use real HTTPS origins in production.
+ * A passkey relying party ID must be the web app's host or a parent domain of it.
+ */
+function checkProductionWebOrigins(webAppUrl: string, webOrigins: string, rpId: string): void {
+  const origins = [webAppUrl, ...webOrigins.split(',').map((o) => o.trim())].filter(Boolean);
+  for (const origin of origins) {
+    const url = new URL(origin);
+    if (url.protocol !== 'https:' || url.hostname === 'localhost')
+      throw new Error('WEB_APP_URL and WEB_ORIGINS must be HTTPS origins in production');
+  }
+  const host = new URL(webAppUrl).hostname;
+  if (rpId === 'localhost' || !(host === rpId || host.endsWith(`.${rpId}`)))
+    throw new Error('WEBAUTHN_RP_ID must be the web app host or a parent domain in production');
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
@@ -115,6 +131,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (e.ALLOW_DEVELOPMENT_COUNTRIES) {
       throw new Error('ALLOW_DEVELOPMENT_COUNTRIES must not be enabled in production');
     }
+    checkProductionWebOrigins(e.WEB_APP_URL, e.WEB_ORIGINS, e.WEBAUTHN_RP_ID);
   }
   return {
     env: e.APP_ENV,
