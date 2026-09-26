@@ -34,8 +34,8 @@ test('losing the connection shows the offline state, not a crash', async ({ page
   await context.setOffline(true);
   // Chats has not been loaded yet, so it must fetch, fail and say so.
   await page.getByText('Chats', { exact: true }).last().click();
-  await expect(page.getByText('You seem to be offline')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('You seem to be offline').last()).toBeVisible({ timeout: 20_000 });
   await context.setOffline(false);
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).last().click();
   await expect(page.getByText('Conversations')).toBeVisible({ timeout: 20_000 });
 });
